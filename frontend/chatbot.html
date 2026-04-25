@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ask Questions - AquaCare</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-brand">
+                <span class="icon">🐟</span>
+                <span>AquaCare</span>
+            </div>
+            <button class="sidebar-close" onclick="toggleSidebar()">
+                <span class="icon">✕</span>
+            </button>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="dashboard.html"><span class="icon">🏠</span> Home</a></li>
+            <li><a href="chatbot.html" class="active"><span class="icon">💬</span> Ask Assistant</a></li>
+            <li><a href="disease.html"><span class="icon">🏥</span> Fish Health</a></li>
+            <li><a href="feeding.html"><span class="icon">🍽️</span> Feeding</a></li>
+            <li><a href="water.html"><span class="icon">💧</span> Water Check</a></li>
+        </ul>
+        <div class="sidebar-language">
+            <select id="languageSelect" onchange="changeLanguage()">
+                <option value="en">English</option>
+                <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                <option value="hi">हिंदी (Hindi)</option>
+                <option value="te">తెలుగు (Telugu)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="ml">മലയാളം (Malayalam)</option>
+            </select>
+        </div>
+    </aside>
+
+    <!-- Hamburger Menu Toggle -->
+    <button class="menu-toggle" onclick="toggleSidebar()">
+        <span class="icon">☰</span>
+    </button>
+
+    <!-- Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+    <header class="page-header">
+        <h1 id="pageTitle">Ask Assistant</h1>
+        <p id="pageSubtitle">Get a second opinion for your fish pond questions</p>
+    </header>
+
+    <div class="content-container">
+        <div class="card">
+            <div class="chat-container">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message bot disclaimer" style="background: #fef3c7; border-left: 4px solid #f59e0b; font-size: 12px; color: #92400e;">
+                        <i class="fas fa-info-circle"></i> 
+                        <span id="disclaimerText">This assistant provides second opinions only. Always consult a local fish expert for final decisions.</span>
+                    </div>
+                    <div class="message bot" id="welcomeMessage">
+                        Namaste! I can help answer your fish pond questions. Ask me about fish diseases, food, water problems, or anything else.
+                    </div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="userInput" placeholder="Ask your question here..." onkeypress="handleKeyPress(event)">
+                    <button class="btn btn-primary" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane"></i> Send
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2><i class="fas fa-lightbulb"></i> <span id="suggestionsTitle">Common Questions</span></h2>
+            <div id="suggestionsContainer"></div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 Smart Aquaculture Advisory System. Empowering farmers with AI.</p>
+    </footer>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script src="js/offline-data.js"></script>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('active');
+        }
+    </script>
+    <script>
+        let currentLanguage = localStorage.getItem('language') || 'en';
+        let conversationHistory = [];
+
+        const translations = {
+            en: {
+                pageTitle: "Ask Questions",
+                pageSubtitle: "Get quick answers about your fish pond",
+                welcomeMessage: "Hello! I can help with your fish pond questions. Ask about fish sickness, food, water, or anything else. Remember: always check with a local fish expert for final decisions.",
+                suggestionsTitle: "Common Questions",
+                placeholder: "Ask your question here...",
+                suggestions: [
+                    "Why are my fish dying?",
+                    "What should I feed today?",
+                    "How to check water quality?",
+                    "What are common fish diseases?"
+                ]
+            },
+            kn: {
+                pageTitle: "ಸಹಾಯಕರನ್ನು ಕೇಳಿ",
+                pageSubtitle: "ನಿಮ್ಮ ಮೀನು ಕೆರೆ ಬಗ್ಗೆ ತ್ವರಿತ ಉತ್ತರಗಳನ್ನು ಪಡೆಯಿರಿ",
+                welcomeMessage: "ನಮಸ್ಕಾರ! ನಾನು ನಿಮ್ಮ ಮೀನು ಕೆರೆ ಪ್ರಶ್ನೆಗಳಿಗೆ ಉತ್ತರಿಸಲು ಸಹಾಯ ಮಾಡಬಲ್ಲೆ. ಮೀನಿನ ರೋಗಗಳು, ಆಹಾರ, ನೀರಿನ ಸಮಸ್ಯೆಗಳ ಬಗ್ಗೆ ಕೇಳಿ. ಅಂತಿಮ ನಿರ್ಧಾರಕ್ಕಾಗಿ ಸ್ಥಳೀಯ ತಜ್ಞರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+                suggestionsTitle: "ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆಗಳು",
+                placeholder: "ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಇಲ್ಲಿ ಕೇಳಿ...",
+                suggestions: [
+                    "ನನ್ನ ಮೀನುಗಳು ಏಕೆ ಸಾಯುತ್ತಿವೆ?",
+                    "ಇಂದು ಏನು ಆಹಾರ ನೀಡಬೇಕು?",
+                    "ನೀರಿನ ಗುಣಮಟ್ಟವನ್ನು ಹೇಗೆ ಪರಿಶೀಲಿಸುವುದು?",
+                    "ಸಾಮಾನ್ಯ ಮೀನಿನ ರೋಗಗಳು ಯಾವುವು?"
+                ]
+            },
+            hi: {
+                pageTitle: "सहायक से पूछें",
+                pageSubtitle: "अपने मछली तालाब के बारे में जल्दी जवाब पाएं",
+                welcomeMessage: "नमस्ते! मैं आपकी मछली तालाब के सवालों के जवाब देने में मदद कर सकता हूं। मछली बीमारी, खाना, पानी की समस्या के बारेमें पूछें। अंतिम निर्णय के लिए स्थानीय विशेषज्ञ से परामर्श करें।",
+                suggestionsTitle: "आम सवाल",
+                placeholder: "अपना सवाल यहां पूछें...",
+                suggestions: [
+                    "मेरी मछलियां क्यों मर रही हैं?",
+                    "आज क्या खाना देना चाहिए?",
+                    "पानी की जांच कैसे करें?",
+                    "आम मछली बीमारियां क्या हैं?"
+                ]
+            },
+            te: {
+                pageTitle: "సహాయకుడిని అడగండి",
+                pageSubtitle: "మీ చేప చెరువు గురించి త్వరిత సమాధానాలను పొందండి",
+                welcomeMessage: "నమస్తే! మీ చేప చెరువు ప్రశ్నలకు సమాధానం ఇవ్వడంలో నేను సహాయం చేయగలను. చేప వ్యాధులు, ఆహారం, నీటి సమస్యల గురించి అడగండి. చివరి నిర్ణయం కోసం స్థానిక నిపుణును సంప్రదించండి.",
+                suggestionsTitle: "సాధారణ ప్రశ్నలు",
+                placeholder: "మీ ప్రశ్నను ఇక్కడ అడగండి...",
+                suggestions: [
+                    "నా చేపలు ఎందుకు చనిపోతున్నాయి?",
+                    "ఈరోజు ఏమి ఆహారం ఇవ్వాలి?",
+                    "నీటి నాణ్యతను ఎలా తనిఖీ చేయాలి?",
+                    "సాధారణ చేప వ్యాధులు ఏమిటి?"
+                ]
+            },
+            ta: {
+                pageTitle: "உதவியாளரிடம் கேள்",
+                pageSubtitle: "உங்கள் மீன் குளம் பற்றிய விரைவான பதில்களைப் பெறுங்கள்",
+                welcomeMessage: "வணக்கம்! உங்கள் மீன் குள கேள்விகளுக்கு பதிலளிக்க நான் உதவ முடியும். மீன் நோய்கள், உணவு, நீர் சிக்கல்கள் பற்றி கேளுங்கள். இறுதி முடிவுக்கு உள்ளூர் நிபுணரை அணுகவும்.",
+                suggestionsTitle: "பொதுவான கேள்விகள்",
+                placeholder: "உங்கள் கேள்வியை இங்கே கேளுங்கள்...",
+                suggestions: [
+                    "என் மீன்கள் ஏன் இறக்கின்றன?",
+                    "இன்று என்ன உணவு கொடுக்க வேண்டும்?",
+                    "நீர் தரத்தை எவ்வாறு சரிபார்ப்பது?",
+                    "பொதுவான மீன் நோய்கள் என்ன?"
+                ]
+            },
+            ml: {
+                pageTitle: "സഹായകനോട് ചോദിക്കുക",
+                pageSubtitle: "നിങ്ങളുടെ മത്സ്യ തടാകത്തെക്കുറിച്ച് വേഗത്തിലുള്ള ഉത്തരങ്ങൾ നേടുക",
+                welcomeMessage: "നമസ്കാരം! നിങ്ങളുടെ മത്സ്യ തടാക ചോദ്യങ്ങൾക്ക് മറുപടി നൽകാൻ ഞാൻ സഹായിക്കാം. മത്സ്യ രോഗങ്ങൾ, ഭക്ഷണം, വെള്ള പ്രശ്നങ്ങളെക്കുറിച്ച് ചോദിക്കൂ. അന്തിമ തീരുമാനത്തിന് പ്രാദേശിക വിദഗ്ധനെ സമീപിക്കുക.",
+                suggestionsTitle: "സാധാരണ ചോദ്യങ്ങൾ",
+                placeholder: "നിങ്ങളുടെ ചോദ്യം ഇവിടെ ചോദിക്കുക...",
+                suggestions: [
+                    "എന്റെ മത്സ്യങ്ങൾ എന്തുകൊണ്ട് മരിക്കുന്നു?",
+                    "ഇന്ന് എന്ത് ഭക്ഷണം നൽകണം?",
+                    "വെള്ളത്തിന്റെ നിലവാരം എങ്ങനെ പരിശോധിക്കാം?",
+                    "സാധാരണ മത്സ്യ രോഗങ്ങൾ എന്തൊക്കെയാണ്?"
+                ]
+            }
+        };
+
+        function changeLanguage() {
+            currentLanguage = document.getElementById('languageSelect').value;
+            localStorage.setItem('language', currentLanguage);
+            updatePageContent();
+        }
+
+        function updatePageContent() {
+            const t = translations[currentLanguage];
+            document.getElementById('pageTitle').textContent = t.pageTitle;
+            document.getElementById('pageSubtitle').textContent = t.pageSubtitle;
+            document.getElementById('welcomeMessage').textContent = t.welcomeMessage;
+            document.getElementById('suggestionsTitle').textContent = t.suggestionsTitle;
+            document.getElementById('userInput').placeholder = t.placeholder;
+
+            const suggestionsContainer = document.getElementById('suggestionsContainer');
+            suggestionsContainer.innerHTML = '';
+            t.suggestions.forEach(suggestion => {
+                const div = document.createElement('div');
+                div.className = 'message suggestion';
+                div.onclick = () => askQuestion(suggestion);
+                div.innerHTML = `<i class="fas fa-question-circle"></i> ${suggestion}`;
+                suggestionsContainer.appendChild(div);
+            });
+        }
+
+        function askQuestion(question) {
+            document.getElementById('userInput').value = question;
+            sendMessage();
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            addMessage(message, 'user');
+            input.value = '';
+
+            try {
+                // Try online API first with conversation history
+                const response = await fetch(`${API_BASE_URL}/api/chatbot/message`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: message,
+                        language: currentLanguage,
+                        farmer_id: 'demo_user',
+                        conversation_history: conversationHistory
+                    })
+                });
+
+                const data = await response.json();
+                
+                // Update conversation history
+                conversationHistory.push({ role: 'user', content: message });
+                conversationHistory.push({ role: 'assistant', content: data.response });
+                
+                // Keep only last 10 messages to manage context
+                if (conversationHistory.length > 10) {
+                    conversationHistory = conversationHistory.slice(-10);
+                }
+                
+                // Show source indicator (AI or Local)
+                const sourceText = data.source === 'ai' ? '🤖 AI Response' : '📚 Knowledge Base';
+                addMessage(`<small style="color: #64748b; font-size: 11px;">${sourceText}</small><br><br>${data.response}`, 'bot');
+
+                // Add suggestions as clickable buttons
+                if (data.suggestions && data.suggestions.length > 0) {
+                    const suggestionsDiv = document.createElement('div');
+                    suggestionsDiv.className = 'suggestion-buttons';
+                    suggestionsDiv.style.cssText = 'display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;';
+                    
+                    data.suggestions.forEach(suggestion => {
+                        const btn = document.createElement('button');
+                        btn.className = 'suggestion-btn';
+                        btn.textContent = suggestion;
+                        btn.style.cssText = 'background: #e0f2fe; color: #0369a1; border: none; padding: 6px 12px; border-radius: 15px; font-size: 12px; cursor: pointer;';
+                        btn.onclick = () => {
+                            document.getElementById('userInput').value = suggestion;
+                            sendMessage();
+                        };
+                        suggestionsDiv.appendChild(btn);
+                    });
+                    
+                    chatMessages.appendChild(suggestionsDiv);
+                }
+                
+                // Save to chat history
+                if (window.AquacultureAPI && window.AquacultureAPI.offlineStorage) {
+                    await window.AquacultureAPI.offlineStorage.saveChatMessage({
+                        message: message,
+                        response: data.response,
+                        timestamp: new Date().toISOString()
+                    });
+                }
+            } catch (error) {
+                console.error('API Error:', error);
+                
+                // Fallback to offline responses
+                const offlineResponse = window.OfflineData ? 
+                    window.OfflineData.getOfflineResponse(message, currentLanguage) :
+                    'I apologize, but I am currently offline. Please check your internet connection.';
+                
+                addMessage(offlineResponse, 'bot');
+            }
+        }
+
+        function addMessage(text, type) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            // Format text with line breaks
+            messageDiv.innerHTML = text.replace(/\n/g, '<br>');
+            
+            // Add audio button for bot messages
+            if (type === 'bot' && window.audioService && window.audioService.enabled) {
+                const audioBtn = document.createElement('button');
+                audioBtn.className = 'audio-btn';
+                audioBtn.innerHTML = '<i class="fas fa-volume-up"></i>';
+                audioBtn.onclick = () => window.audioService.speak(text, currentLanguage);
+                messageDiv.appendChild(audioBtn);
+            }
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('languageSelect').value = currentLanguage;
+            updatePageContent();
+            
+            // Initialize offline data cache
+            if (window.OfflineData && window.OfflineData.initializeOfflineData) {
+                window.OfflineData.initializeOfflineData();
+            }
+        });
+    </script>
+</body>
+</html>

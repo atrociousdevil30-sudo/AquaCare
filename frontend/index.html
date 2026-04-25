@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fish Farming Helper</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 4rem;
+            color: #10b981;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+
+        p {
+            color: #6b7280;
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+        }
+
+        .problem-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .problem-btn {
+            background: white;
+            border: 3px solid #10b981;
+            border-radius: 20px;
+            padding: 1.5rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .problem-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+            background: #f0fdf4;
+        }
+
+        .problem-btn .icon {
+            font-size: 2.5rem;
+            color: #10b981;
+            width: 60px;
+            text-align: center;
+        }
+
+        .problem-btn .text {
+            flex: 1;
+        }
+
+        .problem-btn .text h3 {
+            font-size: 1.25rem;
+            color: #1f2937;
+            margin-bottom: 0.25rem;
+        }
+
+        .problem-btn .text p {
+            font-size: 0.9rem;
+            color: #6b7280;
+            margin-bottom: 0;
+        }
+
+        .mic-btn {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #10b981;
+            color: white;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+            transition: all 0.3s;
+        }
+
+        .mic-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .mic-btn.recording {
+            background: #ef4444;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .language-select {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            border: 2px solid #10b981;
+            background: white;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <span style="font-size: 3rem;">🐟</span>
+        </div>
+        <h1 id="title">What's wrong with your fish?</h1>
+        <p id="subtitle">Tap a button or speak your problem</p>
+
+        <div class="problem-buttons">
+            <div class="problem-btn" onclick="openPhoto()" style="border: 3px solid #10b981; background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);">
+                <div class="icon">
+                    <span style="font-size: 2.5rem;">📸</span>
+                </div>
+                <div class="text">
+                    <h3 id="btnPhotoTitle">Take Photo</h3>
+                    <p id="btnPhotoDesc">Photo of fish or pond</p>
+                </div>
+            </div>
+
+            <div class="problem-btn" onclick="openProblem('disease')">
+                <div class="icon">
+                    <span style="font-size: 2rem;">🏥</span>
+                </div>
+                <div class="text">
+                    <h3 id="btn1Title">Fish are sick</h3>
+                    <p id="btn1Desc">White spots, red sores</p>
+                </div>
+            </div>
+
+            <div class="problem-btn" onclick="openProblem('water')">
+                <div class="icon">
+                    <span style="font-size: 2rem;">💧</span>
+                </div>
+                <div class="text">
+                    <h3 id="btn2Title">Water bad</h3>
+                    <p id="btn2Desc">Dirty, smelly, fish gasping</p>
+                </div>
+            </div>
+
+            <div class="problem-btn" onclick="openProblem('feeding')">
+                <div class="icon">
+                    <span style="font-size: 2rem;">🍽️</span>
+                </div>
+                <div class="text">
+                    <h3 id="btn3Title">How much feed?</h3>
+                    <p id="btn3Desc">Get exact amount</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+
+    <script>
+        function openProblem(type) {
+            if (type === 'disease') {
+                window.location.href = 'disease.html';
+            } else if (type === 'water') {
+                window.location.href = 'water.html';
+            } else if (type === 'feeding') {
+                window.location.href = 'feeding.html';
+            }
+        }
+
+        function openPhoto() {
+            window.location.href = 'disease.html';
+        }
+    </script>
+</body>
+</html>

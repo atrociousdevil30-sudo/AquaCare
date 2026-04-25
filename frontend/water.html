@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check Your Pond Water - AquaCare</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+    <style>
+        .recording {
+            animation: pulse 1s infinite;
+            background: #ef4444 !important;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-brand">
+                <span class="icon">🐟</span>
+                <span>AquaCare</span>
+            </div>
+            <button class="sidebar-close" onclick="toggleSidebar()">
+                <span class="icon">✕</span>
+            </button>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="dashboard.html"><span class="icon">🏠</span> Home</a></li>
+            <li><a href="chatbot.html"><span class="icon">💬</span> Ask Expert</a></li>
+            <li><a href="disease.html"><span class="icon">🏥</span> Fish Health</a></li>
+            <li><a href="feeding.html"><span class="icon">🍽️</span> Feeding</a></li>
+            <li><a href="water.html" class="active"><span class="icon">💧</span> Water Check</a></li>
+        </ul>
+        <div class="sidebar-language">
+            <select id="languageSelect" onchange="changeLanguage()">
+                <option value="en">English</option>
+                <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                <option value="hi">हिंदी (Hindi)</option>
+                <option value="te">తెలుగు (Telugu)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="ml">മലയാളം (Malayalam)</option>
+            </select>
+        </div>
+    </aside>
+
+    <!-- Hamburger Menu Toggle -->
+    <button class="menu-toggle" onclick="toggleSidebar()">
+        <span class="icon">☰</span>
+    </button>
+
+    <!-- Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+
+    <header class="page-header">
+        <h1 id="pageTitle">Check Your Pond Water</h1>
+        <p id="pageSubtitle">See if your water is good for fish</p>
+    </header>
+
+    <div class="content-container">
+        <!-- Voice Input Section -->
+        <div class="card">
+            <h2><span style="color: #10b981;">🎤</span> <span id="voiceTitle">Tell me your water values</span></h2>
+            <p id="voiceDesc" style="color: #64748b; margin-bottom: 1rem;">Tap the mic and say: <strong>"My pH is 7.5"</strong></p>
+            <button class="btn btn-primary" onclick="toggleVoice()" id="voiceBtn" style="width: 100%; padding: 1.5rem; font-size: 1.2rem;">
+                <span style="font-size: 1.2rem;">🎤</span> <span id="voiceBtnText">Start Speaking</span>
+            </button>
+        </div>
+
+        <div style="text-align: center; margin: 1rem 0; color: #6b7280;">
+            <span id="orText">— OR —</span>
+        </div>
+
+        <div class="card">
+            <h2><span style="color: #0ea5e9;">🧪</span> <span id="inputTitle">Tell Us About Your Water</span></h2>
+            <div class="form-group">
+                <label id="colorLabel">What color is your water?</label>
+                <select id="waterColor" style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 2px solid #e2e8f0;">
+                    <option value="">Select color...</option>
+                    <option value="clear">Clear (like tap water)</option>
+                    <option value="light_green">Light green (good algae)</option>
+                    <option value="dark_green">Dark green (too much algae)</option>
+                    <option value="brown">Brown (muddy/dirty)</option>
+                    <option value="red">Red (problematic)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label id="smellLabel">How does the water smell?</label>
+                <select id="waterSmell" style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 2px solid #e2e8f0;">
+                    <option value="">Select smell...</option>
+                    <option value="good">Good / No smell</option>
+                    <option value="bad">Bad / Rotten smell</option>
+                    <option value="sulfur">Sulfur / Egg smell</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label id="fishLabel">How are your fish behaving?</label>
+                <select id="fishBehavior" style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 2px solid #e2e8f0;">
+                    <option value="">Select behavior...</option>
+                    <option value="normal">Swimming normally</option>
+                    <option value="surface">Fish at surface (gasping)</option>
+                    <option value="bottom">Fish at bottom (not moving)</option>
+                    <option value="jumping">Fish jumping/restless</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="analyzeWater()" id="analyzeBtn" style="width: 100%; padding: 1.2rem;">
+                <span style="font-size: 1rem;">🔍</span> <span id="analyzeBtnText">Check Water</span>
+            </button>
+        </div>
+
+        <div class="card hidden" id="resultsCard">
+            <h2><span style="color: #10b981;">✅</span> <span id="resultsTitle">What to do</span></h2>
+            <div id="waterResults"></div>
+        </div>
+
+        <div class="card">
+            <h2><span style="color: #8b5cf6;">🛒</span> <span id="guideTitle">Where to Buy Test Kits</span></h2>
+            <div style="font-size: 0.9rem; color: #64748b;">
+                <p><strong>pH Test Strips:</strong> Available at any aquarium shop, pet store, or online (Amazon/Flipkart). Cost: ₹50-100 for 100 strips.</p>
+                <p><strong>Thermometer:</strong> Any medical or aquarium thermometer works. Cost: ₹20-50.</p>
+                <p><strong>Dissolved Oxygen Kit:</strong> Aquarium shops or agricultural supply stores. Cost: ₹200-500.</p>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 Fish Farming Helper. Simple advice for farmers.</p>
+    </footer>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script src="js/offline-data.js"></script>
+    <script>
+        // Register Service Worker for offline support
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registered:', registration);
+                    })
+                    .catch(error => {
+                        console.log('ServiceWorker registration failed:', error);
+                    });
+            });
+        }
+    </script>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('active');
+        }
+    </script>
+    <script>
+        let currentLanguage = localStorage.getItem('language') || 'en';
+
+        const translations = {
+            en: {
+                pageTitle: "Check Your Pond Water",
+                pageSubtitle: "See if your water is good for fish",
+                inputTitle: "Tell Us About Your Water",
+                fishTypeLabel: "Which Fish?",
+                phLabel: "How Sour/Sweet is Water?",
+                tempLabel: "How Warm is Water?",
+                oxygenLabel: "Air in Water",
+                ammoniaLabel: "Fish Waste in Water",
+                nitriteLabel: "Second Poison Check (Skip if you don't know)",
+                nitrateLabel: "Plant Food Level (Skip if you don't know)",
+                analyzeBtn: "Check My Water",
+                resultsTitle: "Water Check Results",
+                guideTitle: "Water Check Guide",
+                overallStatus: "Overall Status",
+                parameter: "Parameter",
+                value: "Value",
+                status: "Status",
+                optimalRange: "Optimal Range",
+                recommendations: "Recommendations",
+                priorityActions: "Priority Actions"
+            },
+            kn: {
+                pageTitle: "ನಿಮ್ಮ ಕೆರೆ ನೀರನ್ನು ಪರಿಶೀಲಿಸಿ",
+                pageSubtitle: "ನಿಮ್ಮ ನೀರು ಮೀನುಗಳಿಗೆ ಒಳ್ಳೆಯಾಗಿದೆಯೇ ಎಂದು ನೋಡಿ",
+                inputTitle: "ನಿಮ್ಮ ನೀರಿನ ಬಗ್ಗೆ ಹೇಳಿ",
+                fishTypeLabel: "ಯಾವ ಮೀನು?",
+                phLabel: "ನೀರು ಹುಳಿ/ಸಿಹಿಯಾಗಿದೆಯೇ?",
+                tempLabel: "ನೀರು ಎಷ್ಟು ಬಿಸಿಯಾಗಿದೆ?",
+                oxygenLabel: "ನೀರಿನಲ್ಲಿನ ಗಾಳಿ",
+                ammoniaLabel: "ನೀರಿನಲ್ಲಿನ ಮೀನಿನ ತ್ಯಾಜ್ಯ",
+                nitriteLabel: "ಎರಡನೇ ವಿಷ ಪರಿಶೀಲನೆ (ತಿಳಿದಿದ್ದರೆ ಬಿಟ್ಟುಬಿಡಿ)",
+                nitrateLabel: "ಸಸ್ಯ ಆಹಾರ ಮಟ್ಟ (ತಿಳಿದಿದ್ದರೆ ಬಿಟ್ಟುಬಿಡಿ)",
+                analyzeBtn: "ನನ್ನ ನೀರನ್ನು ಪರಿಶೀಲಿಸಿ",
+                resultsTitle: "ನೀರು ಪರಿಶೀಲನೆ ಫಲಿತಾಂಶಗಳು",
+                guideTitle: "ನೀರು ಪರಿಶೀಲನೆ ಮಾರ್ಗದರ್ಶಿ",
+                overallStatus: "ಒಟ್ಟಾರೆ ಸ್ಥಿತಿ",
+                parameter: "ಅಂಶ",
+                value: "ಮೌಲ್ಯ",
+                status: "ಸ್ಥಿತಿ",
+                optimalRange: "ಉತ್ತಮ ಶ್ರೇಣಿ",
+                recommendations: "ಶಿಫಾರಸುಗಳು",
+                priorityActions: "ಆದ್ಯತೆ ಕ್ರಿಯೆಗಳು"
+            },
+            hi: {
+                pageTitle: "अपने तालाब का पानी जांचें",
+                pageSubtitle: "देखें कि आपका पानी मछलियों के लिए अच्छा है या नहीं",
+                inputTitle: "अपने पानी के बारे में बताएं",
+                fishTypeLabel: "कौन सी मछली?",
+                phLabel: "पानी कितना खट्टा/मीठा है?",
+                tempLabel: "पानी कितना गर्म है?",
+                oxygenLabel: "पानी में हवा",
+                ammoniaLabel: "पानी में मछली का गंदा पानी",
+                nitriteLabel: "दूसरा जहर जांच (अगर नहीं जानते तो छोड़ दें)",
+                nitrateLabel: "पौधों का खाना स्तर (अगर नहीं जानते तो छोड़ दें)",
+                analyzeBtn: "मेरा पानी जांचें",
+                resultsTitle: "पानी जांच परिणाम",
+                guideTitle: "पानी जांच गाइड",
+                overallStatus: "कुल स्थिति",
+                parameter: "बात",
+                value: "मान",
+                status: "स्थिति",
+                optimalRange: "अच्छी सीमा",
+                recommendations: "सुझाव",
+                priorityActions: "जल्दी करने वाले काम"
+            }
+        };
+
+        function changeLanguage() {
+            currentLanguage = document.getElementById('languageSelect').value;
+            localStorage.setItem('language', currentLanguage);
+            updatePageContent();
+            loadParametersGuide();
+        }
+
+        function updatePageContent() {
+            const t = translations[currentLanguage];
+            document.getElementById('pageTitle').textContent = t.pageTitle;
+            document.getElementById('pageSubtitle').textContent = t.pageSubtitle;
+            document.getElementById('inputTitle').textContent = t.inputTitle;
+            document.getElementById('fishTypeLabel').textContent = t.fishTypeLabel;
+            document.getElementById('phLabel').textContent = t.phLabel;
+            document.getElementById('tempLabel').textContent = t.tempLabel;
+            document.getElementById('oxygenLabel').textContent = t.oxygenLabel;
+            document.getElementById('analyzeBtn').textContent = t.analyzeBtn;
+            document.getElementById('resultsTitle').textContent = t.resultsTitle;
+            document.getElementById('guideTitle').textContent = t.guideTitle;
+        }
+
+        async function analyzeWater() {
+            const waterColor = document.getElementById('waterColor').value;
+            const waterSmell = document.getElementById('waterSmell').value;
+            const fishBehavior = document.getElementById('fishBehavior').value;
+
+            if (!waterColor || !waterSmell || !fishBehavior) {
+                alert('Please select all options');
+                return;
+            }
+
+            showLoading('waterResults');
+            document.getElementById('resultsCard').classList.remove('hidden');
+
+            // Simple rule-based analysis (no backend needed)
+            let issues = [];
+            let actions = [];
+            let isGood = true;
+
+            // Check water color
+            if (waterColor === 'dark_green') {
+                issues.push('Too much algae in water');
+                actions.push('Reduce feeding by 50%');
+                actions.push('Add fresh water (20% water exchange)');
+                isGood = false;
+            } else if (waterColor === 'brown') {
+                issues.push('Water is muddy/dirty');
+                actions.push('Stop feeding for 2 days');
+                actions.push('Add fresh water (30% water exchange)');
+                actions.push('Check pond embankments for soil erosion');
+                isGood = false;
+            } else if (waterColor === 'red') {
+                issues.push('Serious water problem - red color');
+                actions.push('Stop feeding immediately');
+                actions.push('Add fresh water (50% water exchange)');
+                actions.push('Call fish expert urgently');
+                isGood = false;
+            }
+
+            // Check water smell
+            if (waterSmell === 'bad') {
+                issues.push('Bad smell - water quality poor');
+                actions.push('Add aeration (run air pumps 24 hours)');
+                actions.push('Add fresh water (20% water exchange)');
+                isGood = false;
+            } else if (waterSmell === 'sulfur') {
+                issues.push('Sulfur smell - dangerous for fish');
+                actions.push('Add aeration immediately');
+                actions.push('Add fresh water (30% water exchange)');
+                actions.push('Check for dead fish and remove them');
+                isGood = false;
+            }
+
+            // Check fish behavior
+            if (fishBehavior === 'surface') {
+                issues.push('Fish gasping at surface - low oxygen');
+                actions.push('Turn on all air pumps');
+                actions.push('Add fresh water (20% water exchange)');
+                actions.push('Reduce feeding by 50%');
+                isGood = false;
+            } else if (fishBehavior === 'bottom') {
+                issues.push('Fish at bottom - may be sick or stressed');
+                actions.push('Check water color and smell');
+                actions.push('Test for diseases');
+                actions.push('Reduce feeding');
+                isGood = false;
+            } else if (fishBehavior === 'jumping') {
+                issues.push('Fish jumping - irritated or parasites');
+                actions.push('Check for parasites or skin irritation');
+                actions.push('Add salt (1-2 kg per 1000 liters)');
+                isGood = false;
+            }
+
+            // Generate result
+            const result = {
+                is_good: isGood,
+                issues: issues,
+                actions: actions,
+                overall_status: isGood ? 'Good' : 'Needs Attention'
+            };
+
+            renderResults(result);
+        }
+
+        let isRecording = false;
+        let recognition;
+
+        function toggleVoice() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert('Voice not supported in this browser. Please use Chrome, Edge, or Safari.');
+                return;
+            }
+            
+            if (!recognition) {
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.maxAlternatives = 3;
+                
+                recognition.onstart = () => {
+                    console.log('Voice recognition started');
+                    isRecording = true;
+                    document.getElementById('voiceBtn').classList.add('recording');
+                };
+                
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript.toLowerCase();
+                    const confidence = event.results[0][0].confidence;
+                    console.log('Heard:', transcript, 'Confidence:', confidence);
+                    
+                    // Extract pH value - multiple patterns for farmer language
+                    const phPatterns = [
+                        /ph\s*(is|:|hai)?\s*(\d+\.?\d*)/,
+                        /ph\s*(\d+\.?\d*)/,
+                        /acidity\s*(is|:|hai)?\s*(\d+\.?\d*)/,
+                        /khatta\s*(is|:|hai)?\s*(\d+\.?\d*)/,
+                        /(\d+\.?\d*)\s*ph/,
+                        /(\d+\.?\d*)\s*acidity/
+                    ];
+                    
+                    for (const pattern of phPatterns) {
+                        const match = transcript.match(pattern);
+                        if (match) {
+                            document.getElementById('ph').value = match[2] || match[1];
+                            break;
+                        }
+                    }
+                    
+                    // Extract temperature value - multiple patterns for farmer language
+                    const tempPatterns = [
+                        /temperature\s*(is|:|hai)?\s*(\d+\.?\d*)/,
+                        /temp\s*(is|:|hai)?\s*(\d+\.?\d*)/,
+                        /garami\s*(is|:|hai)?\s*(\d+\.?\d*)/,
+                        /heat\s*(is|:|hai)?\s*(\d+\.?\d*)/,
+                        /(\d+\.?\d*)\s*degrees?/,
+                        /(\d+\.?\d*)\s*degree/,
+                        /(\d+\.?\d*)\s*celsius/,
+                        /(\d+\.?\d*)\s*c/
+                    ];
+                    
+                    for (const pattern of tempPatterns) {
+                        const match = transcript.match(pattern);
+                        if (match) {
+                            document.getElementById('temperature').value = match[2] || match[1];
+                            break;
+                        }
+                    }
+                    
+                    // Extract dissolved oxygen - multiple patterns
+                    const oxygenPatterns = [
+                        /oxygen\s*(is|:|hai)?\s*(\d+\.?\d*)/,
+                        /do\s*(is|:|hai)?\s*(\d+\.?\d*)/,
+                        /hawa\s*(is|:|hai)?\s*(\d+\.?\d*)/,
+                        /(\d+\.?\d*)\s*oxygen/,
+                        /(\d+\.?\d*)\s*do/
+                    ];
+                    
+                    for (const pattern of oxygenPatterns) {
+                        const match = transcript.match(pattern);
+                        if (match) {
+                            document.getElementById('dissolvedOxygen').value = match[2] || match[1];
+                            break;
+                        }
+                    }
+                    
+                    // Check if we found any values
+                    const phValue = document.getElementById('ph').value;
+                    const tempValue = document.getElementById('temperature').value;
+                    
+                    if (phValue || tempValue) {
+                        analyzeWater();
+                    } else {
+                        alert('I heard: "' + transcript + '"\n\nPlease say: "pH is 7.5" or "temperature is 28"');
+                    }
+                    
+                    stopRecording();
+                };
+                
+                recognition.onerror = (event) => {
+                    console.error('Speech error:', event.error);
+                    let errorMsg = 'Voice error: ';
+                    switch(event.error) {
+                        case 'no-speech':
+                            errorMsg += 'No speech detected. Please try again.';
+                            break;
+                        case 'audio-capture':
+                            errorMsg += 'No microphone found. Please check your microphone.';
+                            break;
+                        case 'not-allowed':
+                            errorMsg += 'Microphone access denied. Please allow microphone access.';
+                            break;
+                        case 'network':
+                            errorMsg += 'Network error. Please check your internet connection.';
+                            break;
+                        default:
+                            errorMsg += event.error;
+                    }
+                    alert(errorMsg);
+                    stopRecording();
+                };
+                
+                recognition.onend = () => {
+                    console.log('Voice recognition ended');
+                    stopRecording();
+                };
+            }
+
+            if (isRecording) {
+                recognition.stop();
+            } else {
+                try {
+                    recognition.lang = document.getElementById('languageSelect').value === 'hi' ? 'hi-IN' : 
+                                       document.getElementById('languageSelect').value === 'kn' ? 'kn-IN' :
+                                       document.getElementById('languageSelect').value === 'te' ? 'te-IN' :
+                                       document.getElementById('languageSelect').value === 'ta' ? 'ta-IN' :
+                                       document.getElementById('languageSelect').value === 'ml' ? 'ml-IN' : 'en-US';
+                    recognition.start();
+                } catch (error) {
+                    console.error('Failed to start recognition:', error);
+                    alert('Failed to start voice recognition. Please try again.');
+                    stopRecording();
+                }
+            }
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            document.getElementById('voiceBtn').classList.remove('recording');
+            document.getElementById('voiceBtnText').textContent = 'Start Speaking';
+        }
+
+        function renderResults(data) {
+            const container = document.getElementById('waterResults');
+            const isGood = data.is_good;
+
+            container.innerHTML = `
+                <div class="result-card ${isGood ? 'success' : 'danger'}">
+                    <div class="result-header">
+                        <h3><span style="color: ${isGood ? '#10b981' : '#ef4444'};">${isGood ? '✅' : '⚠️'}</span> ${isGood ? 'Water is OK' : 'Water has problems'}</h3>
+                    </div>
+                </div>
+
+                ${data.issues && data.issues.length > 0 ? `
+                <div class="result-card warning" style="margin-top: 1rem;">
+                    <h4><span style="color: #f59e0b;">🔍</span> Problems found:</h4>
+                    <ul>
+                        ${data.issues.map(issue => `<li>${issue}</li>`).join('')}
+                    </ul>
+                </div>
+                ` : ''}
+
+                ${data.actions && data.actions.length > 0 ? `
+                <div class="result-card danger" style="margin-top: 1rem;">
+                    <h4><span style="color: #10b981;">⚡</span> What to do:</h4>
+                    <ul>
+                        ${data.actions.map(action => `<li>${action}</li>`).join('')}
+                    </ul>
+                </div>
+                ` : ''}
+
+                <div class="result-card info" style="margin-top: 1rem;">
+                    <h3><span style="color: #3b82f6;">❓</span> Need more help?</h3>
+                    <p>Did this solve your problem? <a href="chatbot.html" style="color: #10b981; font-weight: 600;">Ask our expert</a> for more specific advice.</p>
+                </div>
+
+                <div class="result-card warning" style="margin-top: 1rem;">
+                    <h3><span style="color: #10b981;">📞</span> Still unsure? Call an expert</h3>
+                    <p>If water problems continue after 1 day, call: <strong>1800-XXX-XXXX</strong> (Toll-free)</p>
+                    <p style="font-size: 0.85rem; color: #6b7280; margin-top: 0.5rem;">Available 9 AM - 6 PM, Mon-Sat</p>
+                </div>
+            `;
+
+            // Save to history
+            saveToHistory('water', isGood ? 'Water check - OK' : 'Water check - Problems', isGood ? 'No action needed' : 'Follow the actions above');
+        }
+
+        function saveToHistory(type, problem, solution) {
+            const history = JSON.parse(localStorage.getItem('farmingHistory') || '[]');
+            history.unshift({
+                type,
+                problem,
+                solution,
+                date: new Date().toLocaleDateString()
+            });
+            history.splice(10); // Keep only last 10 entries
+            localStorage.setItem('farmingHistory', JSON.stringify(history));
+        }
+
+        function speakResults() {
+            const lang = currentLanguage === 'hi' ? 'hi-IN' : 
+                        currentLanguage === 'kn' ? 'kn-IN' : 
+                        currentLanguage === 'te' ? 'te-IN' : 
+                        currentLanguage === 'ta' ? 'ta-IN' : 
+                        currentLanguage === 'ml' ? 'ml-IN' : 'en-IN';
+            
+            const results = document.getElementById('waterResults').innerText;
+            speakText(results, lang);
+        }
+
+        async function loadParametersGuide() {
+            // Parameters guide section removed - replaced with "Where to Buy Test Kits"
+            // This function is no longer needed
+        }
+
+        function showLoading(elementId) {
+            document.getElementById(elementId).innerHTML = `
+                <div class="loading-container">
+                    <div class="spinner"></div>
+                    <p>Analyzing water parameters...</p>
+                </div>
+            `;
+        }
+
+        function showError(elementId, message) {
+            document.getElementById(elementId).innerHTML = `
+                <div class="result-card danger">
+                    <i class="fas fa-exclamation-triangle"></i> ${message}
+                </div>
+            `;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('languageSelect').value = currentLanguage;
+            updatePageContent();
+            
+            // Initialize offline data cache
+            if (window.OfflineData && window.OfflineData.initializeOfflineData) {
+                window.OfflineData.initializeOfflineData();
+            }
+        });
+    </script>
+</body>
+</html>

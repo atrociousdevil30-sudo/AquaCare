@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check Fish Health - AquaCare</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+    <style>
+        .recording {
+            animation: pulse 1s infinite;
+            background: #ef4444 !important;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-brand">
+                <span class="icon">🐟</span>
+                <span>AquaCare</span>
+            </div>
+            <button class="sidebar-close" onclick="toggleSidebar()">
+                <span class="icon">✕</span>
+            </button>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="dashboard.html"><span class="icon">🏠</span> Home</a></li>
+            <li><a href="chatbot.html"><span class="icon">💬</span> Ask Expert</a></li>
+            <li><a href="disease.html" class="active"><span class="icon">🏥</span> Fish Health</a></li>
+            <li><a href="feeding.html"><span class="icon">🍽️</span> Feeding</a></li>
+            <li><a href="water.html"><span class="icon">💧</span> Water Check</a></li>
+        </ul>
+        <div class="sidebar-language">
+            <select id="languageSelect" onchange="changeLanguage()">
+                <option value="en">English</option>
+                <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                <option value="hi">हिंदी (Hindi)</option>
+                <option value="te">తెలుగు (Telugu)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="ml">മലയാളം (Malayalam)</option>
+            </select>
+        </div>
+    </aside>
+
+    <!-- Hamburger Menu Toggle -->
+    <button class="menu-toggle" onclick="toggleSidebar()">
+        <span class="icon">☰</span>
+    </button>
+
+    <!-- Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+    <div class="content-container">
+        <!-- Voice Input Section -->
+        <div class="card">
+            <h2><span style="color: #10b981;">🎤</span> <span id="voiceTitle">Tell me what you see</span></h2>
+            <p id="voiceDesc" style="color: #64748b; margin-bottom: 1rem;">Tap the mic and say: <strong>"My fish have white spots"</strong></p>
+            <button class="btn btn-primary" onclick="toggleVoice()" id="voiceBtn" style="width: 100%; padding: 1.5rem; font-size: 1.2rem;">
+                <span style="font-size: 1.2rem;">🎤</span> <span id="voiceBtnText">Start Speaking</span>
+            </button>
+        </div>
+
+        <div style="text-align: center; margin: 1rem 0; color: #6b7280;">
+            <span id="orText">— OR —</span>
+        </div>
+
+        <!-- Visual Symptom Selector -->
+        <div class="card">
+            <h2><span id="symptomsTitle">Tap what you see</span></h2>
+            <div class="symptoms-grid" id="symptomsGrid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+            </div>
+            <button class="btn btn-primary" onclick="diagnoseDisease()" id="diagnoseBtn" style="width: 100%; margin-top: 1.5rem; padding: 1.2rem;">
+                <span style="font-size: 1rem;">🏥</span> <span id="diagnoseBtnText">Get Answer</span>
+            </button>
+        </div>
+
+        <!-- Photo Upload (Optional) -->
+        <div class="card">
+            <h2>📸 Take a photo of your fish</h2>
+            <p style="color: #64748b; margin-bottom: 1rem;">This is optional. You can just tap the symptoms above.</p>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <button class="btn btn-primary" onclick="openCamera()" style="padding: 1.2rem; font-size: 1rem; background: #10b981; border: none; border-radius: 8px; color: white; cursor: pointer;">
+                    📷 Take Photo
+                </button>
+                <button class="btn btn-secondary" onclick="document.getElementById('imageInput').click()" style="padding: 1.2rem; font-size: 1rem; background: #3b82f6; border: none; border-radius: 8px; color: white; cursor: pointer;">
+                    📁 Upload Photo
+                </button>
+            </div>
+            <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageSelect(event)">
+            
+            <div id="cameraContainer" class="hidden" style="margin-top: 1rem;">
+                <video id="cameraVideo" autoplay playsinline style="width: 100%; max-height: 400px; border-radius: 8px; border: 2px solid #e2e8f0;"></video>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.5rem;">
+                    <button class="btn btn-primary" onclick="capturePhoto()" style="padding: 1rem; background: #10b981; border: none; border-radius: 8px; color: white; cursor: pointer;">
+                        Capture
+                    </button>
+                    <button class="btn btn-secondary" onclick="closeCamera()" style="padding: 1rem; background: #64748b; border: none; border-radius: 8px; color: white; cursor: pointer;">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+            <div id="imagePreview" class="hidden" style="margin-top: 1rem;">
+                <img id="previewImg" style="width: 100%; max-height: 300px; object-fit: contain; border-radius: 8px; border: 2px solid #e2e8f0;">
+                <button class="btn btn-primary" onclick="analyzeImage()" style="margin-top: 0.5rem; width: 100%; padding: 1rem; background: #10b981; border: none; border-radius: 8px; color: white; cursor: pointer;">
+                    Analyze Photo
+                </button>
+                <button class="btn btn-secondary" onclick="clearImage()" style="margin-top: 0.5rem; width: 100%; padding: 1rem; background: #ef4444; border: none; border-radius: 8px; color: white; cursor: pointer;">
+                    Remove Photo
+                </button>
+            </div>
+        </div>
+
+        <div class="card hidden" id="imageResultCard">
+            <h2><span style="color: #10b981;">📋</span> Photo Analysis Results</h2>
+            <div id="imageResults"></div>
+        </div>
+
+        <div class="card hidden" id="resultsCard">
+            <h2><span style="color: #ef4444;">📋</span> <span id="resultsTitle">What to do</span></h2>
+            <div id="diagnosisResults"></div>
+            <div id="generalAdvice"></div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 Fish Farming Helper. Simple advice for farmers.</p>
+    </footer>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script src="js/offline-data.js"></script>
+    <script>
+        // Register Service Worker for offline support
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registered:', registration);
+                    })
+                    .catch(error => {
+                        console.log('ServiceWorker registration failed:', error);
+                    });
+            });
+        }
+    </script>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('active');
+        }
+    </script>
+    <script>
+        let currentLanguage = localStorage.getItem('language') || 'en';
+
+        const symptomsData = {
+            en: [
+                "White spots", "Scratching", "Rapid breathing", "Torn fins",
+                "Swollen belly", "Bulging eyes", "Red gills", "Mucus on body", "Not eating"
+            ],
+            kn: [
+                "ಬಿಳಿ ಕಲೆ", "ಗೀಚುವುದು", "ವೇಗವಾದ ಉಸಿರಾಟ", "ಇರಕ್ಕಲಾದ ಫಿನ್",
+                "ಉಬ್ಬಿದ ಹೊಟ್ಟೆ", "ಉಬ್ಬಿದ ಕಣ್ಣುಗಳು", "ಕೆಂಪು ಗಿಲ್ಸ್", "ದೇಹದ ಮೇಲೆ ಶ್ಲೇಷ್ಮ", "ತಿನ್ನುವುದಿಲ್ಲ"
+            ],
+            hi: [
+                "सफेद धब्बे", "खुजली", "तेज सांस", "फटे हुए फिन",
+                "सूजा हुआ पेट", "उभरी हुई आंखें", "लाल गिल्स", "शरीर पर श्लेष्मा", "खाना नहीं खा रहा"
+            ]
+        };
+
+        const translations = {
+            en: {
+                pageTitle: "Check Fish Health & Find Cure",
+                pageSubtitle: "Upload photo or tell symptoms - get medicine advice instantly",
+                symptomsTitle: "What do you see on your fish?",
+                fishTypeLabel: "Fish Type",
+                symptomsLabel: "Symptoms Observed",
+                tempLabel: "Water Temperature (°C)",
+                diagnoseBtn: "Find Out What's Wrong",
+                resultsTitle: "What We Found",
+                probability: "How Sure We Are",
+                treatment: "How to Cure",
+                prevention: "How to Stop it Coming Back",
+                urgency: "How Fast to Act",
+                photoTitle: "Take Fish Photo",
+                photoDesc: "Click a clear picture of sick fish - we will tell what's wrong",
+                uploadLabel: "Put Fish Photo Here",
+                uploadText: "Click here to add photo",
+                uploadHint: "Supports: JPG, PNG, WebP (Max 10MB)",
+                removeBtn: "Remove",
+                analyzePhotoBtn: "Check Photo",
+                mlResultTitle: "Photo Check Results",
+                combinedTitle: "Double Check",
+                combinedDesc: "For best results, use both photo check AND symptoms together",
+                runCombinedBtn: "Double Check Now"
+            },
+            kn: {
+                pageTitle: "ಮೀನಿನ ಆರೋಗ್ಯ ಪರಿಶೀಲನೆ",
+                pageSubtitle: "ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ಲಕ್ಷಣಗಳನ್ನು ಹೇಳಿ - ಔಷಧಿ ಸಲಹೆಯನ್ನು ತಕ್ಷಣ ಪಡೆಯಿರಿ",
+                symptomsTitle: "ನಿಮ್ಮ ಮೀನಿನಲ್ಲಿ ಏನು ಕಾಣಿಸುತ್ತಿದೆ?",
+                fishTypeLabel: "ಮೀನಿನ ಪ್ರಕಾರ",
+                symptomsLabel: "ಗಮನಿಸಿದ ಲಕ್ಷಣಗಳು",
+                tempLabel: "ನೀರಿನ ತಾಪಮಾನ (°C)",
+                diagnoseBtn: "ಏನು ತಪ್ಪು ಎಂದು ಹುಡುಕಿ",
+                resultsTitle: "ನಾವು ಕಂಡುಹಿಡಿದದ್ದು",
+                probability: "ನಮಗೆ ಎಷ್ಟು ಖಚಿತ",
+                treatment: "ಗುಣಪಡಿಸುವ ವಿಧಾನ",
+                prevention: "ಮತ್ತೆ ಬರದಂತೆ ತಡೆಯುವುದು",
+                urgency: "ಎಷ್ಟು ಬೇಗ ಕ್ರಮ ಕೈಗೊಳ್ಳಬೇಕು",
+                photoTitle: "ಮೀನಿನ ಫೋಟೋ ತೆಗೆಯಿರಿ",
+                photoDesc: "ಅನಾರೋಗ್ಯದ ಮೀನಿನ ಸ್ಪಷ್ಟ ಚಿತ್ರವನ್ನು ಕ್ಲಿಕ್ ಮಾಡಿ - ನಾವು ಏನು ತಪ್ಪು ಎಂದು ಹೇಳುತ್ತೇವೆ",
+                uploadLabel: "ಮೀನಿನ ಫೋಟೋ ಇಲ್ಲಿ ಹಾಕಿ",
+                uploadText: "ಕ್ಲಿಕ್ ಮಾಡಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಲು ಅಥವಾ ಎಳೆದು ಬಿಡಿ",
+                uploadHint: "ಬೆಂಬಲ: JPG, PNG, WebP (ಗರಿಷ್ಠ 10MB)",
+                removeBtn: "ತೆಗೆದುಹಾಕಿ",
+                analyzePhotoBtn: "ಫೋಟೋ ಪರಿಶೀಲಿಸಿ",
+                mlResultTitle: "ಫೋಟೋ ಪರಿಶೀಲನೆ ಫಲಿತಾಂಶಗಳು",
+                combinedTitle: "ಸಂಯುಕ್ತ ನಿದಾನ",
+                combinedDesc: "ಉತ್ತಮ ಫಲಿತಾಂಶಗಳಿಗಾಗಿ, ಫೋಟೋ ವಿಶ್ಲೇಷಣೆ ಮತ್ತು ಲಕ್ಷಣ ಆಯ್ಕೆ ಎರಡನ್ನೂ ಒಟ್ಟಿಗೆ ಬಳಸಿ",
+                runCombinedBtn: "ಸಂಯುಕ್ತ ನಿದಾನ ಚಲಾಯಿಸಿ"
+            },
+            hi: {
+                pageTitle: "मछली स्वास्थ्य जांच",
+                pageSubtitle: "फोटो अपलोड करें या लक्षण बताएं - दवाई सलाह तुरंत पाएं",
+                symptomsTitle: "अपनी मछली पर क्या दिख रहा है?",
+                fishTypeLabel: "मछली का प्रकार",
+                symptomsLabel: "देखे गए लक्षण",
+                tempLabel: "पानी का तापमान (°C)",
+                diagnoseBtn: "क्या गड़बड़ है पता करें",
+                resultsTitle: "हमने क्या पाया",
+                probability: "हमें कितना यकीन है",
+                treatment: "इलाज का तरीका",
+                prevention: "दोबारा न हो इसे रोकें",
+                urgency: "कितनी जल्दी काम करें",
+                photoTitle: "मछली का फोटो लें",
+                photoDesc: "बीमार मछली की साफ तस्वीर खींचें - हम बताएंगे क्या गड़बड़ है",
+                uploadLabel: "मछली का फोटो यहां डालें",
+                uploadText: "अपलोड करने के लिए क्लिक करें या खींचें और छोड़ें",
+                uploadHint: "समर्थन: JPG, PNG, WebP (अधिकतम 10MB)",
+                removeBtn: "हटाएं",
+                analyzePhotoBtn: "फोटो चेक करें",
+                mlResultTitle: "फोटो चेक परिणाम",
+                combinedTitle: "डबल चेक",
+                combinedDesc: "सर्वोत्तम परिणामों के लिए, फोटो विश्लेषण और लक्षण चयन दोनों का एक साथ उपयोग करें",
+                runCombinedBtn: "संयुक्त निदान चलाएं"
+            }
+        };
+
+        function changeLanguage() {
+            currentLanguage = document.getElementById('languageSelect').value;
+            localStorage.setItem('language', currentLanguage);
+            updatePageContent();
+        }
+
+        function updatePageContent() {
+            const t = translations[currentLanguage];
+            if (!t) {
+                console.error('Translation not found for language:', currentLanguage);
+                return;
+            }
+
+            // Update text content safely
+            const elements = {
+                'pageTitle': t.pageTitle,
+                'pageSubtitle': t.pageSubtitle,
+                'symptomsTitle': t.symptomsTitle,
+                'fishTypeLabel': t.fishTypeLabel,
+                'symptomsLabel': t.symptomsLabel,
+                'tempLabel': t.tempLabel,
+                'diagnoseBtn': t.diagnoseBtn,
+                'resultsTitle': t.resultsTitle,
+                'photoTitle': t.photoTitle,
+                'photoDesc': t.photoDesc,
+                'uploadLabel': t.uploadLabel,
+                'uploadText': t.uploadText,
+                'uploadHint': t.uploadHint,
+                'removeBtn': t.removeBtn,
+                'analyzePhotoBtn': t.analyzePhotoBtn,
+                'mlResultTitle': t.mlResultTitle,
+                'combinedTitle': t.combinedTitle,
+                'combinedDesc': t.combinedDesc,
+                'runCombinedBtn': t.runCombinedBtn
+            };
+
+            for (const [id, text] of Object.entries(elements)) {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            }
+
+            renderSymptoms();
+        }
+
+        function renderSymptoms() {
+            try {
+                const grid = document.getElementById('symptomsGrid');
+                if (!grid) {
+                    console.error('symptomsGrid element not found');
+                    return;
+                }
+
+                grid.innerHTML = '';
+                const symptoms = symptomsData[currentLanguage] || symptomsData['en'];
+
+                if (!symptoms || symptoms.length === 0) {
+                    grid.innerHTML = '<p style="color: #64748b;">No symptoms available</p>';
+                    return;
+                }
+
+                symptoms.forEach((symptom, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'symptom-btn';
+                    div.style.cssText = 'padding: 1rem; background: white; border: 2px solid #e2e8f0; border-radius: 12px; cursor: pointer; text-align: center; transition: all 0.2s; font-size: 1rem;';
+                    div.innerHTML = `${symptom}`;
+                    div.onclick = function() {
+                        this.style.background = this.style.background === 'rgb(240, 253, 244)' ? 'white' : '#f0fdf4';
+                        this.style.borderColor = this.style.borderColor === 'rgb(16, 185, 129)' ? '#e2e8f0' : '#10b981';
+                    };
+                    grid.appendChild(div);
+                });
+            } catch (error) {
+                console.error('Error rendering symptoms:', error);
+            }
+        }
+
+        async function diagnoseDisease() {
+            const selectedBtns = document.querySelectorAll('.symptom-btn');
+            const selectedSymptoms = [];
+            const englishSymptoms = [];
+            
+            selectedBtns.forEach((btn, index) => {
+                if (btn.style.background === 'rgb(240, 253, 244)') {
+                    const symptoms = symptomsData[currentLanguage] || symptomsData['en'];
+                    selectedSymptoms.push(symptoms[index]);
+                    englishSymptoms.push(symptomsData['en'][index]);
+                }
+            });
+
+            if (selectedSymptoms.length === 0) {
+                alert('Please tap at least one symptom');
+                return;
+            }
+
+            showLoading('diagnosisResults');
+            document.getElementById('resultsCard').classList.remove('hidden');
+            document.getElementById('generalAdvice').innerHTML = '';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/disease/diagnose`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        symptoms: englishSymptoms,
+                        fish_type: 'Mixed',
+                        water_temperature: null,
+                        language: currentLanguage
+                    })
+                });
+
+                const data = await response.json();
+                renderResults(data);
+            } catch (error) {
+                // Fallback to offline diagnosis
+                console.log('Using offline disease diagnosis');
+                const offlineDiagnosis = window.OfflineData.getOfflineDiseaseDiagnosis(englishSymptoms, 'Mixed');
+                
+                renderResults({
+                    success: true,
+                    diagnosis: [{
+                        name: offlineDiagnosis.name,
+                        probability: 'High',
+                        urgency: offlineDiagnosis.severity === 'critical' ? 'High' : 'Medium',
+                        symptoms: offlineDiagnosis.symptoms,
+                        treatment: offlineDiagnosis.treatment,
+                        prevention: offlineDiagnosis.prevention
+                    }],
+                    general_advice: 'This is an offline diagnosis. For accurate results, please connect to internet.',
+                    offline: true
+                });
+            }
+        }
+
+        let isRecording = false;
+        let recognition;
+
+        function toggleVoice() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert('Voice not supported in this browser. Please use Chrome, Edge, or Safari.');
+                return;
+            }
+            
+            if (!recognition) {
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.maxAlternatives = 3;
+                
+                recognition.onstart = () => {
+                    console.log('Voice recognition started');
+                    isRecording = true;
+                    document.getElementById('voiceBtn').classList.add('recording');
+                };
+                
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript.toLowerCase();
+                    const confidence = event.results[0][0].confidence;
+                    console.log('Heard:', transcript, 'Confidence:', confidence);
+                    
+                    // Map voice to symptoms - multi-language support
+                    const symptomMaps = {
+                        'en': {
+                            'white spots': 'White spots',
+                            'white dots': 'White spots',
+                            'white patches': 'White spots',
+                            'white marks': 'White spots',
+                            'spots': 'White spots',
+                            'dots': 'White spots',
+                            'scratching': 'Scratching',
+                            'rubbing': 'Scratching',
+                            'itching': 'Scratching',
+                            'fish rubbing': 'Scratching',
+                            'fish scratching': 'Scratching',
+                            'breathing fast': 'Rapid breathing',
+                            'gasping': 'Rapid breathing',
+                            'breathing': 'Rapid breathing',
+                            'fish breathing hard': 'Rapid breathing',
+                            'fish mouth open': 'Rapid breathing',
+                            'fish gasping': 'Rapid breathing',
+                            'fish at top': 'Rapid breathing',
+                            'fin damage': 'Fin damage',
+                            'torn fins': 'Torn fins',
+                            'fins torn': 'Torn fins',
+                            'fins broken': 'Torn fins',
+                            'swollen': 'Swollen belly',
+                            'belly': 'Swollen belly',
+                            'big belly': 'Swollen belly',
+                            'bulging eyes': 'Bulging eyes',
+                            'eyes popping': 'Bulging eyes',
+                            'red gills': 'Gill inflammation',
+                            'gills red': 'Gill inflammation',
+                            'not eating': 'Flashing',
+                            'no appetite': 'Flashing'
+                        },
+                        'kn': {
+                            'ಬಿಳಿ ಚುಕ್ಕೆಗಳು': 'White spots',
+                            'ಬಿಳಿ ಕಣಗಳು': 'White spots',
+                            'ಬಿಳಿ': 'White spots',
+                            'ಚುಕ್ಕೆ': 'White spots',
+                            'ಸುಡುವುದು': 'Scratching',
+                            'ಉಜ್ಜುವುದು': 'Scratching',
+                            'ತುರುವುದು': 'Scratching',
+                            'ಉಸಿರಾಡುವುದು': 'Rapid breathing',
+                            'ಬೇಗ ಉಸಿರಾಡುವುದು': 'Rapid breathing',
+                            'ಬಾಯಿ ತೆರೆದುಕೊಳ್ಳುವುದು': 'Rapid breathing',
+                            'ಈಜು ಮೇಲೆ': 'Rapid breathing',
+                            'ಈಜು ಮೇಲಕ್ಕೆ': 'Rapid breathing',
+                            'ಬಾಲ ಹಾನಿ': 'Torn fins',
+                            'ಈಜು ರೆಕ್ಕೆ ಹಾನಿ': 'Torn fins',
+                            'ಉಬ್ಬಿದ ಹೊಟ್ಟೆ': 'Swollen belly',
+                            'ದೊಡ್ಡ ಹೊಟ್ಟೆ': 'Swollen belly',
+                            'ಕಣ್ಣು ಹೊರಕ್ಕೆ': 'Bulging eyes',
+                            'ಕಣ್ಣು ದೊಡ್ಡದಾಗಿ': 'Bulging eyes',
+                            'ಕೆಂಪು ಈಜು ರೆಕ್ಕೆ': 'Gill inflammation',
+                            'ಈಜು ರೆಕ್ಕೆ ಕೆಂಪು': 'Gill inflammation',
+                            'ತಿನ್ನುವುದಿಲ್ಲ': 'Flashing',
+                            'ಆಹಾರ ತೆಗೆದುಕೊಳ್ಳುವುದಿಲ್ಲ': 'Flashing'
+                        },
+                        'hi': {
+                            'सफेद दाग': 'White spots',
+                            'सफेद धब्बे': 'White spots',
+                            'सफेद': 'White spots',
+                            'धब्बे': 'White spots',
+                            'खुजली': 'Scratching',
+                            'रगड़ना': 'Scratching',
+                            'स्क्रैचिंग': 'Scratching',
+                            'सांस लेना': 'Rapid breathing',
+                            'तेजी से सांस लेना': 'Rapid breathing',
+                            'मुंह खोलना': 'Rapid breathing',
+                            'ऊपर आना': 'Rapid breathing',
+                            'पूंछ टूटी': 'Torn fins',
+                            'पंख टूटे': 'Torn fins',
+                            'फिन टूटा': 'Torn fins',
+                            'पेट फूला': 'Swollen belly',
+                            'बड़ा पेट': 'Swollen belly',
+                            'आंखें बाहर': 'Bulging eyes',
+                            'आंखें फूली': 'Bulging eyes',
+                            'लाल गिल्स': 'Gill inflammation',
+                            'गिल्स लाल': 'Gill inflammation',
+                            'खाना नहीं खा रहा': 'Flashing',
+                            'भूख नहीं': 'Flashing',
+                            'खाना नहीं': 'Flashing'
+                        },
+                        'te': {
+                            'తెల్లని మచ్చలు': 'White spots',
+                            'తెలుపు పొట్లు': 'White spots',
+                            'తెలుపు': 'White spots',
+                            'మచ్చలు': 'White spots',
+                            'గీతలు గీయడం': 'Scratching',
+                            'రుద్దుకోవడం': 'Scratching',
+                            'శ్వాస తీసుకోవడం': 'Rapid breathing',
+                            'వేగంగా శ్వాస': 'Rapid breathing',
+                            'నోరు తెరవడం': 'Rapid breathing',
+                            'పైకి వస్తుంది': 'Rapid breathing',
+                            'తోలు చిరిన': 'Torn fins',
+                            'తోక చిరిన': 'Torn fins',
+                            'పెద్ద పొట్టు': 'Swollen belly',
+                            'కడుపు పెద్దది': 'Swollen belly',
+                            'కళ్ళు బయటకు': 'Bulging eyes',
+                            'కళ్ళు పెద్దవి': 'Bulging eyes',
+                            'ఎరుపు మీను రెక్కలు': 'Gill inflammation',
+                            'మీను రెక్కలు ఎరుపు': 'Gill inflammation',
+                            'తినడం లేదు': 'Flashing',
+                            'ఆకలి లేదు': 'Flashing'
+                        },
+                        'ta': {
+                            'வெள்ளை புள்ளிகள்': 'White spots',
+                            'வெள்ளை திட்டுகள்': 'White spots',
+                            'வெள்ளை': 'White spots',
+                            'புள்ளிகள்': 'White spots',
+                            'துடிப்பு': 'Scratching',
+                            'தேய்ப்பு': 'Scratching',
+                            'சுவாசிப்பது': 'Rapid breathing',
+                            'வேகமாக சுவாசிப்பது': 'Rapid breathing',
+                            'வாய் திறப்பது': 'Rapid breathing',
+                            'மேலே வருவது': 'Rapid breathing',
+                            'வால் அறுந்தது': 'Torn fins',
+                            'செதில்கள் அறுந்தது': 'Torn fins',
+                            'வயிறு வீங்கியது': 'Swollen belly',
+                            'பெரிய வயிறு': 'Swollen belly',
+                            'கண்கள் வெளியே': 'Bulging eyes',
+                            'கண்கள் பெரியது': 'Bulging eyes',
+                            'சிவப்பு செதில்கள்': 'Gill inflammation',
+                            'செதில்கள் சிவப்பு': 'Gill inflammation',
+                            'சாப்பிடுவதில்லை': 'Flashing',
+                            'பசி இல்லை': 'Flashing'
+                        },
+                        'ml': {
+                            'വെള്ള പുള്ളികൾ': 'White spots',
+                            'വെളുത്ത അടയാളങ്ങൾ': 'White spots',
+                            'വെളുപ്പ്': 'White spots',
+                            'പുള്ളികൾ': 'White spots',
+                            'ചൊറിവ്': 'Scratching',
+                            'തടവൽ': 'Scratching',
+                            'ശ്വാസമെടുക്കൽ': 'Rapid breathing',
+                            'വേഗത്തിൽ ശ്വാസം': 'Rapid breathing',
+                            'വായ് തുറക്കൽ': 'Rapid breathing',
+                            'മുകളിൽ വരുന്നു': 'Rapid breathing',
+                            'വാൽ മുറിഞ്ഞത്': 'Torn fins',
+                            'ചിറകുകൾ മുറിഞ്ഞത്': 'Torn fins',
+                            'വയർ വീർത്തത്': 'Swollen belly',
+                            'വലിയ വയർ': 'Swollen belly',
+                            'കണ്ണുകൾ പുറത്തേക്ക്': 'Bulging eyes',
+                            'കണ്ണുകൾ വലുത്': 'Bulging eyes',
+                            'ചുവന്ന ചിറകുകൾ': 'Gill inflammation',
+                            'ചിറകുകൾ ചുവന്നത്': 'Gill inflammation',
+                            'ഭക്ഷണം കഴിക്കുന്നില്ല': 'Flashing',
+                            'വിശപ്പില്ല': 'Flashing'
+                        }
+                    };
+                    
+                    // Get symptom map for current language
+                    const currentLang = document.getElementById('languageSelect').value;
+                    const symptomMap = symptomMaps[currentLang] || symptomMaps['en'];
+                    
+                    // Check for matching symptoms
+                    let foundSymptoms = [];
+                    for (const [key, value] of Object.entries(symptomMap)) {
+                        if (transcript.includes(key)) {
+                            foundSymptoms.push(value);
+                        }
+                    }
+                    
+                    if (foundSymptoms.length > 0) {
+                        // Auto-select matching symptoms
+                        const btns = document.querySelectorAll('.symptom-btn');
+                        const symptoms = symptomsData['en'];
+                        btns.forEach((btn, index) => {
+                            if (foundSymptoms.includes(symptoms[index])) {
+                                btn.style.background = '#f0fdf4';
+                                btn.style.borderColor = '#10b981';
+                            }
+                        });
+                        diagnoseDisease();
+                    } else {
+                        const currentLang = document.getElementById('languageSelect').value;
+                        const alertMessages = {
+                            'en': 'I heard: "' + transcript + '"\n\nPlease say: "white spots", "scratching", "breathing fast", or "torn fins"',
+                            'kn': 'ನಾನು ಕೇಳಿದ್ದು: "' + transcript + '"\n\nದಯವಿಟ್ಟು ಹೇಳಿ: "ಬಿಳಿ ಚುಕ್ಕೆಗಳು", "ಸುಡುವುದು", "ಬೇಗ ಉಸಿರಾಡುವುದು", ಅಥವಾ "ಬಾಲ ಹಾನಿ"',
+                            'hi': 'मैंने सुना: "' + transcript + '"\n\nकृपया कहें: "सफेद दाग", "खुजली", "तेजी से सांस लेना", या "पूंछ टूटी"',
+                            'te': 'నేను విన్నది: "' + transcript + '"\n\nదయచేసి చెప్పండి: "తెల్లని మచ్చలు", "గీతలు గీయడం", "వేగంగా శ్వాస", లేదా "తోక చిరిన"',
+                            'ta': 'நான் கேட்டேன்: "' + transcript + '"\n\nதயவு செய்து சொல்லுங்கள்: "வெள்ளை புள்ளிகள்", "துடிப்பு", "வேகமாக சுவாசிப்பது", அல்லது "வால் அறுந்தது"',
+                            'ml': 'ഞാൻ കേട്ടു: "' + transcript + '"\n\nദയവായി പറയുക: "വെള്ള പുള്ളികൾ", "ചൊറിവ്", "വേഗത്തിൽ ശ്വാസം", അല്ലെങ്കിൽ "വാൽ മുറിഞ്ഞത്"'
+                        };
+                        alert(alertMessages[currentLang] || alertMessages['en']);
+                    }
+                    
+                    stopRecording();
+                };
+                
+                recognition.onerror = (event) => {
+                    console.error('Speech error:', event.error);
+                    let errorMsg = 'Voice error: ';
+                    switch(event.error) {
+                        case 'no-speech':
+                            errorMsg += 'No speech detected. Please try again.';
+                            break;
+                        case 'audio-capture':
+                            errorMsg += 'No microphone found. Please check your microphone.';
+                            break;
+                        case 'not-allowed':
+                            errorMsg += 'Microphone access denied. Please allow microphone access.';
+                            break;
+                        case 'network':
+                            errorMsg += 'Network error. Please check your internet connection.';
+                            break;
+                        default:
+                            errorMsg += event.error;
+                    }
+                    alert(errorMsg);
+                    stopRecording();
+                };
+                
+                recognition.onend = () => {
+                    console.log('Voice recognition ended');
+                    stopRecording();
+                };
+            }
+
+            if (isRecording) {
+                recognition.stop();
+            } else {
+                try {
+                    const currentLang = document.getElementById('languageSelect').value;
+                    console.log('Current language selected:', currentLang);
+                    
+                    // Language code mapping with fallbacks
+                    const langMap = {
+                        'hi': 'hi-IN',
+                        'kn': 'kn-IN',
+                        'te': 'te-IN',
+                        'ta': 'ta-IN',
+                        'ml': 'ml-IN',
+                        'en': 'en-US'
+                    };
+                    
+                    // Set recognition language
+                    recognition.lang = langMap[currentLang] || 'en-US';
+                    console.log('Recognition language set to:', recognition.lang);
+                    
+                    // Check if browser supports the language
+                    const supportedLangs = recognition.supportedLanguages || [];
+                    if (supportedLangs.length > 0 && !supportedLangs.includes(recognition.lang)) {
+                        console.warn('Language not supported by browser, falling back to en-US');
+                        recognition.lang = 'en-US';
+                    }
+                    
+                    recognition.start();
+                } catch (error) {
+                    console.error('Failed to start recognition:', error);
+                    const currentLang = document.getElementById('languageSelect').value;
+                    const errorMessages = {
+                        'en': 'Failed to start voice recognition. Please try again.',
+                        'kn': 'ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆಯನ್ನು ಪ್ರಾರಂಭಿಸಲು ವಿಫಲವಾಯಿತು. ದಯವಿಟ್ಟು ಮತ್ತೊಮ್ಮೆ ಪ್ರಯತ್ನಿಸಿ.',
+                        'hi': 'वॉइस रिकग्निशन शुरू करने में विफल। कृपया पुनः प्रयास करें।',
+                        'te': 'వాయిస్ రికగ్నిషన్ ప్రారంభించడంలో విఫలమైంది. దయచేసి మళ్ళీ ప్రయత్నించండి.',
+                        'ta': 'குரல் அங்கீகாரத்தைத் தொடங்குவதில் தோல்வி. தயவு செய்து மீண்டும் முயற்சி செய்யவும்.',
+                        'ml': 'വോയ്സ് റെക്കഗ്നിഷൻ ആരംഭിക്കുന്നതിൽ പരാജയപ്പെട്ടു. ദയവായി വീണ്ടും ശ്രമിക്കുക.'
+                    };
+                    alert(errorMessages[currentLang] || errorMessages['en']);
+                    stopRecording();
+                }
+            }
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            document.getElementById('voiceBtn').classList.remove('recording');
+            document.getElementById('voiceBtnText').textContent = 'Start Speaking';
+        }
+
+        function renderResults(data) {
+            const container = document.getElementById('diagnosisResults');
+            const t = translations[currentLanguage];
+            container.innerHTML = '';
+
+            data.diagnosis.forEach((disease, index) => {
+                const card = document.createElement('div');
+                card.style.cssText = 'background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem;';
+                card.innerHTML = `
+                    <h3 style="color: #10b981; margin-bottom: 1rem;">${disease.name}</h3>
+                    
+                    <div style="margin-bottom: 1rem;">
+                        <strong style="color: #ef4444;">Do this:</strong>
+                        <p style="margin-top: 0.5rem; color: #64748b;">${disease.treatment}</p>
+                    </div>
+                    
+                    <div style="margin-bottom: 1rem;">
+                        <strong style="color: #3b82f6;">Prevent it:</strong>
+                        <p style="margin-top: 0.5rem; color: #64748b;">${disease.prevention}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+
+                saveToHistory('disease', disease.name, disease.treatment);
+            });
+
+            document.getElementById('generalAdvice').innerHTML = `
+                <div style="background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 1rem; margin-top: 1rem;">
+                    <p style="margin: 0; color: #92400e;"><strong>💡 Important:</strong> ${data.general_advice}</p>
+                </div>
+                
+                <div style="margin-top: 1rem;">
+                    <p style="color: #64748b;">Still unsure? Call: <strong>1800-XXX-XXXX</strong> (9 AM - 6 PM)</p>
+                </div>
+            `;
+        }
+
+        function saveToHistory(type, problem, solution) {
+            const history = JSON.parse(localStorage.getItem('farmingHistory') || '[]');
+            history.unshift({
+                type,
+                problem,
+                solution,
+                date: new Date().toLocaleDateString()
+            });
+            history.splice(10); // Keep only last 10 entries
+            localStorage.setItem('farmingHistory', JSON.stringify(history));
+        }
+
+        function speakResults() {
+            const lang = currentLanguage === 'hi' ? 'hi-IN' : 
+                        currentLanguage === 'kn' ? 'kn-IN' : 
+                        currentLanguage === 'te' ? 'te-IN' : 
+                        currentLanguage === 'ta' ? 'ta-IN' : 
+                        currentLanguage === 'ml' ? 'ml-IN' : 'en-IN';
+            
+            const results = document.getElementById('diagnosisResults').innerText;
+            const advice = document.getElementById('generalAdvice').innerText;
+            
+            speakText(results + ' ' + advice, lang);
+        }
+
+        function showLoading(elementId) {
+            document.getElementById(elementId).innerHTML = `
+                <div class="loading-container">
+                    <div class="spinner"></div>
+                    <p>Analyzing symptoms...</p>
+                </div>
+            `;
+        }
+
+        function showError(elementId, message) {
+            document.getElementById(elementId).innerHTML = `
+                <div class="result-card danger">
+                    <i class="fas fa-exclamation-triangle"></i> ${message}
+                </div>
+            `;
+        }
+
+        // Image Upload Functions
+        let selectedImageFile = null;
+        let imageAnalysisResult = null;
+        let symptomAnalysisResult = null;
+        let cameraStream = null;
+
+        async function openCamera() {
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'environment' } 
+                });
+                const video = document.getElementById('cameraVideo');
+                video.srcObject = cameraStream;
+                document.getElementById('cameraContainer').classList.remove('hidden');
+            } catch (error) {
+                console.error('Camera error:', error);
+                alert('Could not open camera. Please check camera permissions or use file upload instead.');
+                // Fallback to file input
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'image/*';
+                input.capture = 'environment';
+                input.onchange = handleImageSelect;
+                input.click();
+            }
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            canvas.toBlob((blob) => {
+                const file = new File([blob], 'fish-photo.jpg', { type: 'image/jpeg' });
+                processSelectedFile(file);
+                closeCamera();
+            }, 'image/jpeg');
+        }
+
+        function closeCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            document.getElementById('cameraContainer').classList.add('hidden');
+        }
+
+        function handleImageSelect(event) {
+            const file = event.target.files[0];
+            if (file) {
+                processSelectedFile(file);
+            }
+        }
+
+        function processSelectedFile(file) {
+            // Validate file type
+            const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
+            if (!allowedTypes.includes(file.type)) {
+                alert('Invalid file type. Please upload JPG, PNG, or WebP images.');
+                return;
+            }
+
+            // Validate file size (max 10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                alert('File too large. Maximum size is 10MB.');
+                return;
+            }
+
+            selectedImageFile = file;
+
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('previewImg').src = e.target.result;
+                document.getElementById('imagePreview').classList.remove('hidden');
+                document.querySelector('.upload-placeholder').classList.add('hidden');
+                document.getElementById('analyzeImageBtn').disabled = false;
+                document.getElementById('combinedBtn').disabled = false;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearImage() {
+            selectedImageFile = null;
+            document.getElementById('imageInput').value = '';
+            document.getElementById('previewImg').src = '';
+            document.getElementById('imagePreview').classList.add('hidden');
+            document.querySelector('.upload-placeholder').classList.remove('hidden');
+            document.getElementById('analyzeImageBtn').disabled = true;
+            document.getElementById('imageResultCard').classList.add('hidden');
+
+            // Reset combined button if no symptoms selected
+            const checkboxes = document.querySelectorAll('.symptom-checkbox input:checked');
+            if (checkboxes.length === 0) {
+                document.getElementById('combinedBtn').disabled = true;
+            }
+        }
+
+        function togglePhotoSection() {
+            const photoSection = document.getElementById('photoSection');
+            const toggleIcon = document.getElementById('photoToggleIcon');
+            const toggleText = document.getElementById('togglePhotoText');
+            
+            photoSection.classList.toggle('hidden');
+            
+            if (photoSection.classList.contains('hidden')) {
+                toggleIcon.classList.remove('fa-chevron-up');
+                toggleIcon.classList.add('fa-chevron-down');
+                toggleText.textContent = 'Also try photo analysis (optional)';
+            } else {
+                toggleIcon.classList.remove('fa-chevron-down');
+                toggleIcon.classList.add('fa-chevron-up');
+                toggleText.textContent = 'Hide photo analysis';
+            }
+        }
+
+        // Drag and drop support
+        const dropZone = document.getElementById('dropZone');
+        if (dropZone) {
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            });
+
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('dragover');
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    processSelectedFile(files[0]);
+                }
+            });
+        }
+
+        async function analyzeImage() {
+            if (!selectedImageFile) {
+                alert('Please select an image first');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', selectedImageFile);
+            formData.append('language', currentLanguage);
+            // Fish type is auto-detected by ML model
+
+            showLoading('imageResults');
+            document.getElementById('imageResultCard').classList.remove('hidden');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/disease/analyze-image`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Analysis failed');
+                }
+
+                imageAnalysisResult = data;
+                renderImageResults(data);
+
+            } catch (error) {
+                showError('imageResults', `Image analysis failed: ${error.message}`);
+            }
+        }
+
+        function renderImageResults(data) {
+            const container = document.getElementById('imageResults');
+            const primary = data.primary_diagnosis;
+            const isHealthy = primary.disease_class === 'healthy_fish';
+
+            let html = `
+                <div class="ml-diagnosis-card ${isHealthy ? 'healthy' : ''}">
+                    <div class="result-header">
+                        <h3>${primary.disease_name}</h3>
+                        ${!isHealthy ? `
+                        <span class="badge badge-${isHealthy ? 'success' : 'high'}">
+                            ${(primary.confidence * 100).toFixed(1)}%
+                        </span>
+                        ` : ''}
+                    </div>
+
+                    <p style="margin: 0.75rem 0; color: #64748b;">${primary.description}</p>
+
+                    ${!isHealthy ? `
+                    <div class="ml-confidence-bar">
+                        <div class="ml-confidence-fill ${primary.confidence >= 0.7 ? 'high' : primary.confidence >= 0.4 ? 'medium' : 'low'}"
+                             style="width: ${(primary.confidence * 100).toFixed(1)}%">
+                            ${(primary.confidence * 100).toFixed(1)}%
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    ${!isHealthy ? `
+                    <div class="parameter-row" style="margin-top: 1rem;">
+                        <div class="parameter-info">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span>Severity: <strong>${primary.severity}</strong></span>
+                        </div>
+                        <div class="parameter-info">
+                            <i class="fas fa-virus"></i>
+                            <span>Contagious: <strong>${primary.contagious ? 'Yes' : 'No'}</strong></span>
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+
+            // Treatment recommendation
+            if (isHealthy) {
+                html += `
+                    <div class="result-card success">
+                        <h4><i class="fas fa-check-circle"></i> Good News!</h4>
+                        <p>${primary.treatment}</p>
+                        <p style="color: #64748b; margin-top: 0.5rem;">
+                            <i class="fas fa-info-circle"></i>
+                            Continue regular feeding and water maintenance.
+                        </p>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="result-card success">
+                        <h4><i class="fas fa-medkit"></i> Treatment Recommendation</h4>
+                        <p>${primary.treatment}</p>
+                        <p style="color: #64748b; margin-top: 0.5rem;">
+                            <i class="fas fa-info-circle"></i>
+                            Tap symptoms above to verify and increase accuracy
+                        </p>
+                    </div>
+                `;
+            }
+
+            // Alternative diagnoses (only show if not healthy)
+            if (!isHealthy && data.alternative_diagnoses && data.alternative_diagnoses.length > 0) {
+                html += `<h4 style="margin-top: 1.5rem;"><i class="fas fa-list-ul"></i> Alternative Possibilities</h4>`;
+                data.alternative_diagnoses.forEach(alt => {
+                    html += `
+                        <div class="ml-alternative">
+                            <span>${alt.disease_name}</span>
+                            <span class="badge badge-${alt.confidence >= 0.5 ? 'medium' : 'low'}">
+                                ${(alt.confidence * 100).toFixed(1)}%
+                            </span>
+                        </div>
+                    `;
+                });
+            }
+
+            // Image quality warning if present
+            if (data.image_quality_notes && data.image_quality_notes.includes('too dark')) {
+                html += `
+                    <div class="image-quality-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        ${data.image_quality_notes}. Consider retaking the photo with better lighting.
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        async function runCombinedDiagnosis() {
+            if (!selectedImageFile) {
+                alert('Please upload a photo first');
+                return;
+            }
+
+            const checkboxes = document.querySelectorAll('.symptom-checkbox input:checked');
+            const symptoms = Array.from(checkboxes).map(cb => cb.value);
+
+            const formData = new FormData();
+            formData.append('file', selectedImageFile);
+            formData.append('symptoms', JSON.stringify(symptoms));
+            formData.append('fish_type', 'Mixed'); // Auto-detected by ML
+            formData.append('water_temperature', document.getElementById('waterTemp').value || '');
+            formData.append('language', currentLanguage);
+
+            showLoading('combinedResults');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/disease/combined-diagnosis`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Combined analysis failed');
+                }
+
+                renderCombinedResults(data);
+
+            } catch (error) {
+                document.getElementById('combinedResults').innerHTML = `
+                    <div class="result-card danger">
+                        <i class="fas fa-exclamation-triangle"></i> Combined diagnosis failed: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function renderCombinedResults(data) {
+            const container = document.getElementById('combinedResults');
+            const rec = data.recommendation;
+
+            let html = '<div class="combined-result">';
+
+            // Agreement/Conflict indicator
+            if (rec.type === 'both_agree') {
+                html += `
+                    <div class="combined-agreement">
+                        <i class="fas fa-check-circle"></i>
+                        <div>
+                            <strong>Diagnosis Confirmed!</strong>
+                            <p style="margin: 0;">${rec.message}</p>
+                        </div>
+                    </div>
+                `;
+            } else if (rec.type === 'conflict') {
+                html += `
+                    <div class="combined-conflict">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <div>
+                            <strong>Different Results Detected</strong>
+                            <p style="margin: 0;">${rec.message}</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="result-card ${rec.type === 'inconclusive' ? 'warning' : 'success'}">
+                        <i class="fas fa-info-circle"></i> ${rec.message}
+                    </div>
+                `;
+            }
+
+            // Image analysis summary
+            if (data.image_analysis && data.image_analysis.success) {
+                const img = data.image_analysis.primary_diagnosis;
+                html += `
+                    <div class="mt-3">
+                        <h4><i class="fas fa-camera"></i> Photo Analysis</h4>
+                        <div class="parameter-row">
+                            <div class="parameter-info">
+                                <i class="fas fa-brain"></i>
+                                <span><strong>${img.disease_name}</strong></span>
+                            </div>
+                            <span class="parameter-status status-${img.confidence >= 0.7 ? 'optimal' : 'warning'}">
+                                ${(img.confidence * 100).toFixed(0)}%
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Symptom analysis summary
+            if (data.symptom_analysis && data.symptom_analysis.diagnosis.length > 0) {
+                const sym = data.symptom_analysis.diagnosis[0];
+                html += `
+                    <div class="mt-3">
+                        <h4><i class="fas fa-stethoscope"></i> Symptom Analysis</h4>
+                        <div class="parameter-row">
+                            <div class="parameter-info">
+                                <i class="fas fa-search"></i>
+                                <span><strong>${sym.name}</strong></span>
+                            </div>
+                            <span class="parameter-status status-${sym.probability === 'High' ? 'optimal' : 'warning'}">
+                                ${sym.probability} Probability
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Final recommendation
+            html += `
+                <div class="result-card mt-3" style="background: linear-gradient(135deg, #0c4a6e, #0284c7); color: white;">
+                    <h4 style="color: white;"><i class="fas fa-user-md"></i> Final Recommendation</h4>
+                    <p>${rec.message}</p>
+                    <p style="margin-top: 0.5rem; opacity: 0.9;">
+                        Confidence Level: <strong>${rec.confidence === 'high' ? 'High ✅' : rec.confidence === 'medium' ? 'Medium ⚠️' : 'Low ❓'}</strong>
+                    </p>
+                </div>
+            `;
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set language selector
+            const langSelect = document.getElementById('languageSelect');
+            if (langSelect) {
+                langSelect.value = currentLanguage;
+            }
+            
+            // Initialize offline data cache
+            if (window.OfflineData && window.OfflineData.initializeOfflineData) {
+                window.OfflineData.initializeOfflineData();
+            }
+
+            // Update all content
+            updatePageContent();
+
+            // Ensure symptoms are rendered even if updatePageContent fails
+            setTimeout(() => {
+                renderSymptoms();
+            }, 100);
+        });
+    </script>
+</body>
+</html>

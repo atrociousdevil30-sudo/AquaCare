@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Calculator - AquaCare</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#10b981">
+    <style>
+        .recording {
+            animation: pulse 1s infinite;
+            background: #ef4444 !important;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-brand">
+                <span class="icon">🐟</span>
+                <span>AquaCare</span>
+            </div>
+            <button class="sidebar-close" onclick="toggleSidebar()">
+                <span class="icon">✕</span>
+            </button>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="dashboard.html"><span class="icon">🏠</span> Home</a></li>
+            <li><a href="chatbot.html"><span class="icon">💬</span> Ask Expert</a></li>
+            <li><a href="disease.html"><span class="icon">🏥</span> Fish Health</a></li>
+            <li><a href="feeding.html" class="active"><span class="icon">🍽️</span> Feeding</a></li>
+            <li><a href="water.html"><span class="icon">💧</span> Water Check</a></li>
+        </ul>
+        <div class="sidebar-language">
+            <select id="languageSelect" onchange="changeLanguage()">
+                <option value="en">English</option>
+                <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                <option value="hi">हिंदी (Hindi)</option>
+                <option value="te">తెలుగు (Telugu)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="ml">മലയാളം (Malayalam)</option>
+            </select>
+        </div>
+    </aside>
+
+    <!-- Hamburger Menu Toggle -->
+    <button class="menu-toggle" onclick="toggleSidebar()">
+        <span class="icon">☰</span>
+    </button>
+
+    <!-- Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+
+    <header class="page-header">
+        <h1 id="pageTitle">How Much Food to Give?</h1>
+        <p id="pageSubtitle">Know the right amount of food for your fish daily</p>
+    </header>
+
+    <div class="content-container">
+        <!-- Voice Input Section -->
+        <div class="card">
+            <h2><span style="color: #10b981;">🎤</span> <span id="voiceTitle">Tell me about your pond</span></h2>
+            <p id="voiceDesc" style="color: #64748b; margin-bottom: 1rem;">Tap the mic and say: <strong>"I have 1000 rohu fish"</strong></p>
+            <button class="btn btn-primary" onclick="toggleVoice()" id="voiceBtn" style="width: 100%; padding: 1.5rem; font-size: 1.2rem;">
+                <span style="font-size: 1.2rem;">🎤</span> <span id="voiceBtnText">Start Speaking</span>
+            </button>
+        </div>
+
+        <div style="text-align: center; margin: 1rem 0; color: #6b7280;">
+            <span id="orText">— OR —</span>
+        </div>
+
+        <!-- Simple Form -->
+        <div class="card">
+            <h2><span style="color: #0ea5e9;">🐟</span> <span id="formTitle">Enter Your Details</span></h2>
+            
+            <div class="form-group">
+                <label id="fishLabel">Fish Type</label>
+                <select id="fishType" style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 2px solid #e2e8f0;">
+                    <option value="catfish">Catfish</option>
+                    <option value="tilapia">Tilapia</option>
+                    <option value="rohu">Rohu</option>
+                    <option value="catla">Catla</option>
+                    <option value="mrigal">Mrigal</option>
+                    <option value="grass-carp">Grass Carp</option>
+                    <option value="common-carp">Common Carp</option>
+                    <option value="silver-carp">Silver Carp</option>
+                    <option value="pangasius">Pangasius</option>
+                    <option value="trout">Trout</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label id="countLabel">Number of Fish</label>
+                <input type="number" id="fishCount" placeholder="e.g., 1000" style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 2px solid #e2e8f0;">
+            </div>
+            
+            <div class="form-group">
+                <label id="sizeLabel">Pond Size (acres)</label>
+                <input type="number" id="pondSize" placeholder="e.g., 1" style="width: 100%; padding: 0.75rem; border-radius: 8px; border: 2px solid #e2e8f0;">
+            </div>
+            
+            <button class="btn btn-primary" onclick="calculateFeed()" id="calculateBtn" style="width: 100%; padding: 1.2rem;">
+                <span style="font-size: 1rem;">🧮</span> <span id="calculateBtnText">Calculate Feed</span>
+            </button>
+        </div>
+
+        <!-- Results -->
+        <div class="card hidden" id="resultsCard">
+            <h2><span style="color: #10b981;">🍽️</span> <span id="resultsTitle">What to do</span></h2>
+            <div id="feedingResults"></div>
+            <button class="btn btn-secondary" onclick="resetForm()" style="margin-top: 1.5rem;">
+                <span style="font-size: 0.9rem;">🔄</span> Calculate for Another Pond
+            </button>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2026 Fish Farming Helper. Simple advice for farmers.</p>
+    </footer>
+    </div>
+
+    <script src="js/main.js"></script>
+    <script src="js/offline-data.js"></script>
+    <script>
+        // Register Service Worker for offline support
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registered:', registration);
+                    })
+                    .catch(error => {
+                        console.log('ServiceWorker registration failed:', error);
+                    });
+            });
+        }
+    </script>
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('active');
+        }
+    </script>
+    <script>
+        let currentLanguage = localStorage.getItem('language') || 'en';
+
+        const translations = {
+            en: {
+                pageTitle: "Food Calculator",
+                pageSubtitle: "Know exactly how much food to give your fish daily",
+                inputTitle: "Tell Us About Your Pond",
+                fishTypeLabel: "Fish Type",
+                ageLabel: "How old are your fish? (months)",
+                pondSizeLabel: "How big is your pond? (square meters)",
+                fishCountLabel: "How many fish in your pond?",
+                weightLabel: "How heavy is one fish? (grams - if you know)",
+                tempLabel: "How warm is the water? (°C - if you know)",
+                step1Title: "Which Fish Do You Have?",
+                step1Desc: "Choose the fish in your pond",
+                step2Title: "How Many Fish and Pond Size?",
+                step2Desc: "Tell us about your pond",
+                step3Title: "Extra Details (You Can Skip This)",
+                step3Desc: "Add more info for better results, or skip and get your plan",
+                fishAgeLabel: "Fish Age",
+                fishAgeHelp: "How many months old?",
+                fishCountLabel: "Number of Fish",
+                fishCountHelp: "Count all fish in pond",
+                pondSizeLabel: "Pond Size",
+                pondSizeHelp: "Length × Width",
+                tempHelp: "Water warmth in °C",
+                weightHelp: "One fish weight in grams",
+                calculateBtn: "Get My Food Plan",
+                resultsTitle: "Your Daily Food Plan",
+                dailyAmount: "How Much Food Per Day",
+                timesPerDay: "How Many Times to Feed",
+                feedType: "What Kind of Food to Buy",
+                specialInstructions: "Important Things to Remember",
+                weeklySchedule: "Day by Day Food Plan",
+                morning: "Morning",
+                afternoon: "Afternoon",
+                evening: "Evening",
+                fishNames: {
+                    Catfish: "Catfish",
+                    CatfishSub: "Magur, Singhi",
+                    Tilapia: "Tilapia",
+                    TilapiaSub: "Common food fish",
+                    Rohu: "Rohu",
+                    RohuSub: "Indian Major Carp",
+                    Mrigal: "Mrigal",
+                    MrigalSub: "White Carp",
+                    GrassCarp: "Grass Carp",
+                    GrassCarpSub: "Vegetarian fish",
+                    CommonCarp: "Common Carp",
+                    CommonCarpSub: "Mirror/Scale Carp",
+                    Pangasius: "Pangasius",
+                    PangasiusSub: "Basa Fish",
+                    Trout: "Trout",
+                    TroutSub: "Cold water fish",
+                    WhitelegShrimp: "Whiteleg Shrimp",
+                    WhitelegShrimpSub: "Pacific White Shrimp",
+                    BlackTigerShrimp: "Black Tiger Shrimp",
+                    BlackTigerShrimpSub: "Giant Tiger Prawn",
+                    GiantRiverPrawn: "Giant River Prawn",
+                    GiantRiverPrawnSub: "Scampi",
+                    IndianWhiteShrimp: "Indian White Shrimp",
+                    IndianWhiteShrimpSub: "Indian Prawn"
+                }
+            },
+            kn: {
+                pageTitle: "ಸ್ಮಾರ್ಟ್ ತಿನಿಸುವ ಯೋಜಕ",
+                pageSubtitle: "ಅತ್ಯುತ್ತಮ ಬೆಳವಣಿಗೆಗಾಗಿ ಇdeal ತಿನಿಸುವ ವೇಳಾಪಟ್ಟಿ ಮತ್ತು ಪ್ರಮಾಣವನ್ನು ಲೆಕ್ಕಹಾಕಿ",
+                inputTitle: "ಕೆರೆ ವಿವರಗಳನ್ನು ನಮೂದಿಸಿ",
+                fishTypeLabel: "ಮೀನಿನ ಪ್ರಕಾರ",
+                ageLabel: "ಮೀನಿನ ವಯಸ್ಸು (ತಿಂಗಳು)",
+                pondSizeLabel: "ಕೆರೆಯ ಗಾತ್ರ (ಚದರ ಮೀಟರ್)",
+                fishCountLabel: "ಮೀನುಗಳ ಸಂಖ್ಯೆ",
+                weightLabel: "ಸರಾಸರಿ ಮೀನಿನ ತೂಕ (ಗ್ರಾಂ - ಐಚ್ಛಿಕ)",
+                tempLabel: "ನೀರಿನ ತಾಪಮಾನ (°C - ಐಚ್ಛಿಕ)",
+                step1Title: "ಹಂತ 1: ನಿಮ್ಮ ಮೀನಿನ ಪ್ರಕಾರವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+                step1Desc: "ನೀವು ಕೃಷಿ ಮಾಡುತ್ತಿರುವ ಮೀನಿನ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ",
+                step2Title: "ಹಂತ 2: ಮೂಲ ಮಾಹಿತಿ",
+                step2Desc: "ನಿಮ್ಮ ಕೆರೆಯ ಬಗ್ಗೆ ವಿವರಗಳನ್ನು ಭರ್ತಿ ಮಾಡಿ",
+                step3Title: "ಹಂತ 3: ಸೂಕ್ಷ್ಮ ಹೊಂದಾಣಿಕೆ (ಐಚ್ಛಿಕ)",
+                step3Desc: "ಉತ್ತಮ ನಿಖರತೆಗಾಗಿ ಹೆಚ್ಚಿನ ವಿವರಗಳನ್ನು ಸೇರಿಸಿ, ಅಥವಾ ಈ ಹಂತವನ್ನು ಬಿಟ್ಟುಬಿಡಿ",
+                fishAgeLabel: "ನಿಮ್ಮ ಮೀನು ಎಷ್ಟು ಹಳೆಯದು?",
+                fishAgeHelp: "ಸುಮಾರು ವಯಸ್ಸು ತಿಂಗಳುಗಳಲ್ಲಿ",
+                fishCountLabel: "ಎಷ್ಟು ಮೀನು?",
+                fishCountHelp: "ನಿಮ್ಮ ಕೆರೆಯಲ್ಲಿ ಒಟ್ಟು ಸಂಖ್ಯೆ",
+                pondSizeLabel: "ಕೆರೆಯ ಗಾತ್ರ?",
+                pondSizeHelp: "ಉದ್ದ × ಎತ್ತರ ಮೀಟರ್‌ಗಳಲ್ಲಿ",
+                tempHelp: "ಪ್ರಸ್ತುತ ನೀರಿನ ತಾಪಮಾನ °C",
+                weightHelp: "ಗ್ರಾಂನಲ್ಲಿ (ನಿಮಗೆ ತಿಳಿದಿದ್ದರೆ)",
+                calculateBtn: "ತಿನಿಸುವ ಯೋಜನೆಯನ್ನು ಲೆಕ್ಕಹಾಕಿ",
+                resultsTitle: "ತಿನಿಸುವ ಶಿಫಾರಸುಗಳು",
+                dailyAmount: "ದೈನಂದಿನ ತಿನಿಸುವ ಪ್ರಮಾಣ",
+                timesPerDay: "ದಿನಕ್ಕೆ ತಿನಿಸುವ ಬಾರಿ",
+                feedType: "ಶಿಫಾರಸು ಮಾಡಿದ ತಿನಿಸುವ ಪ್ರಕಾರ",
+                specialInstructions: "ವಿಶೇಷ ಸೂಚನೆಗಳು",
+                weeklySchedule: "ವಾರದ ವೇಳಾಪಟ್ಟಿ",
+                morning: "ಬೆಳಿಗ್ಗೆ",
+                afternoon: "ಮಧ್ಯಾಹ್ನ",
+                evening: "ಸಂಜೆ",
+                fishNames: {
+                    Catfish: "ಕ್ಯಾಟ್‌ಫಿಶ್",
+                    CatfishSub: "ಮಾಗುರ್, ಸಿಂಘಿ",
+                    Tilapia: "ಟಿಲಾಪಿಯಾ",
+                    TilapiaSub: "ಸಾಮಾನ್ಯ ಆಹಾರ ಮೀನು",
+                    Rohu: "ರೋಹು",
+                    RohuSub: "ಭಾರತೀಯ ಪ್ರಮುಖ ಕಾರ್ಪ್",
+                    Mrigal: "ಮೃಗಲ್",
+                    MrigalSub: "ಬಿಳಿ ಕಾರ್ಪ್",
+                    GrassCarp: "ಹುಲ್ಲು ಕಾರ್ಪ್",
+                    GrassCarpSub: "ಸಸ್ಯಾಹಾರಿ ಮೀನು",
+                    CommonCarp: "ಸಾಮಾನ್ಯ ಕಾರ್ಪ್",
+                    CommonCarpSub: "ಮಿರರ್/ಸ್ಕೇಲ್ ಕಾರ್ಪ್",
+                    Pangasius: "ಪಾಂಗಾಸಿಯಸ್",
+                    PangasiusSub: "ಬಾಸಾ ಮೀನು",
+                    Trout: "ಟ್ರೌಟ್",
+                    TroutSub: "ತಂಪನೀರಿನ ಮೀನು",
+                    WhitelegShrimp: "ವೈಟ್‌ಲೆಗ್ ಸೀವೀಡ್",
+                    WhitelegShrimpSub: "ಪೆಸಿಫಿಕ್ ವೈಟ್ ಸೀವೀಡ್",
+                    BlackTigerShrimp: "ಬ್ಲಾಕ್ ಟೈಗರ್ ಸೀವೀಡ್",
+                    BlackTigerShrimpSub: "ಜಯಂಟ್ ಟೈಗರ್ ಪ್ರಾನ್",
+                    GiantRiverPrawn: "ಜಯಂಟ್ ರಿವರ್ ಪ್ರಾನ್",
+                    GiantRiverPrawnSub: "ಸ್ಕ್ಯಾಂಪಿ",
+                    IndianWhiteShrimp: "ಇಂಡಿಯನ್ ವೈಟ್ ಸೀವೀಡ್",
+                    IndianWhiteShrimpSub: "ಇಂಡಿಯನ್ ಪ್ರಾನ್"
+                }
+            },
+            hi: {
+                pageTitle: "स्मार्ट फीडिंग प्लानर",
+                pageSubtitle: "अधिकतम वृद्धि के लिए इष्टतम फीडिंग शेड्यूल और मात्रा की गणना करें",
+                inputTitle: "तालाब का विवरण दर्ज करें",
+                fishTypeLabel: "मछली का प्रकार",
+                ageLabel: "मछली की उम्र (माह)",
+                pondSizeLabel: "तालाब का आकार (वर्ग मीटर)",
+                fishCountLabel: "मछलियों की संख्या",
+                weightLabel: "औसत मछली वजन (ग्राम - वैकल्पिक)",
+                tempLabel: "पानी का तापमान (°C - वैकल्पिक)",
+                step1Title: "चरण 1: अपनी मछली का प्रकार चुनें",
+                step1Desc: "जिस मछली की खेती आप कर रहे हैं उस पर टैप करें",
+                step2Title: "चरण 2: बुनियादी जानकारी",
+                step2Desc: "अपने तालाब के बारे में विवरण भरें",
+                step3Title: "चरण 3: बारीक समायोजन (वैकल्पिक)",
+                step3Desc: "बेहतर सटीकता के लिए और विवरण जोड़ें, या इस चरण को छोड़ें",
+                fishAgeLabel: "आपकी मछली कितनी पुरानी है?",
+                fishAgeHelp: "महीनों में अनुमानित उम्र",
+                fishCountLabel: "कितनी मछलियाँ?",
+                fishCountHelp: "आपके तालाब में कुल संख्या",
+                pondSizeLabel: "तालाब का आकार?",
+                pondSizeHelp: "लंबाई × चौड़ाई मीटर में",
+                tempHelp: "वर्तमान पानी का तापमान °C",
+                weightHelp: "ग्राम में (यदि आपको पता हो)",
+                calculateBtn: "फीडिंग योजना की गणना करें",
+                resultsTitle: "फीडिंग सिफारिशें",
+                dailyAmount: "दैनिक फीड मात्रा",
+                timesPerDay: "प्रति दिन फीडिंग",
+                feedType: "सुझाया गया फीड प्रकार",
+                specialInstructions: "विशेष निर्देश",
+                weeklySchedule: "साप्ताहिक कार्यक्रम",
+                morning: "सुबह",
+                afternoon: "दोपहर",
+                evening: "शाम",
+                fishNames: {
+                    Catfish: "कैटफिश",
+                    CatfishSub: "मगुर, सिंघी",
+                    Tilapia: "तिलापिया",
+                    TilapiaSub: "सामान्य खाद्य मछली",
+                    Rohu: "रोहू",
+                    RohuSub: "भारतीय प्रमुख कार्प",
+                    Mrigal: "मृगल",
+                    MrigalSub: "सफेद कार्प",
+                    GrassCarp: "घास कार्प",
+                    GrassCarpSub: "शाकाहारी मछली",
+                    CommonCarp: "सामान्य कार्प",
+                    CommonCarpSub: "मिरर/स्केल कार्प",
+                    Pangasius: "पांगासियस",
+                    PangasiusSub: "बासा मछली",
+                    Trout: "ट्राउट",
+                    TroutSub: "ठंडे पानी की मछली",
+                    WhitelegShrimp: "व्हाइटलेग झींगा",
+                    WhitelegShrimpSub: "पैसिफिक व्हाइट झींगा",
+                    BlackTigerShrimp: "ब्लैक टाइगर झींगा",
+                    BlackTigerShrimpSub: "जायंट टाइगर प्रॉन",
+                    GiantRiverPrawn: "जायंट रिवर प्रॉन",
+                    GiantRiverPrawnSub: "स्कैंपी",
+                    IndianWhiteShrimp: "इंडियन व्हाइट झींगा",
+                    IndianWhiteShrimpSub: "इंडियन प्रॉन"
+                }
+            }
+        };
+
+        function changeLanguage() {
+            currentLanguage = document.getElementById('languageSelect').value;
+            localStorage.setItem('language', currentLanguage);
+            updatePageContent();
+        }
+
+        function updatePageContent() {
+            const t = translations[currentLanguage];
+            document.getElementById('pageTitle').textContent = t.pageTitle;
+            document.getElementById('pageSubtitle').textContent = t.pageSubtitle;
+            
+            // Update fish names
+            if (t.fishNames) {
+                document.getElementById('fishName-Catfish').textContent = t.fishNames.Catfish;
+                document.getElementById('fishSub-Catfish').textContent = t.fishNames.CatfishSub;
+                document.getElementById('fishName-Tilapia').textContent = t.fishNames.Tilapia;
+                document.getElementById('fishSub-Tilapia').textContent = t.fishNames.TilapiaSub;
+                document.getElementById('fishName-Rohu').textContent = t.fishNames.Rohu;
+                document.getElementById('fishSub-Rohu').textContent = t.fishNames.RohuSub;
+                document.getElementById('fishName-Mrigal').textContent = t.fishNames.Mrigal;
+                document.getElementById('fishSub-Mrigal').textContent = t.fishNames.MrigalSub;
+                document.getElementById('fishName-GrassCarp').textContent = t.fishNames.GrassCarp;
+                document.getElementById('fishSub-GrassCarp').textContent = t.fishNames.GrassCarpSub;
+                document.getElementById('fishName-CommonCarp').textContent = t.fishNames.CommonCarp;
+                document.getElementById('fishSub-CommonCarp').textContent = t.fishNames.CommonCarpSub;
+                document.getElementById('fishName-Pangasius').textContent = t.fishNames.Pangasius;
+                document.getElementById('fishSub-Pangasius').textContent = t.fishNames.PangasiusSub;
+                document.getElementById('fishName-Trout').textContent = t.fishNames.Trout;
+                document.getElementById('fishSub-Trout').textContent = t.fishNames.TroutSub;
+                document.getElementById('fishName-WhitelegShrimp').textContent = t.fishNames.WhitelegShrimp;
+                document.getElementById('fishSub-WhitelegShrimp').textContent = t.fishNames.WhitelegShrimpSub;
+                document.getElementById('fishName-BlackTigerShrimp').textContent = t.fishNames.BlackTigerShrimp;
+                document.getElementById('fishSub-BlackTigerShrimp').textContent = t.fishNames.BlackTigerShrimpSub;
+                document.getElementById('fishName-GiantRiverPrawn').textContent = t.fishNames.GiantRiverPrawn;
+                document.getElementById('fishSub-GiantRiverPrawn').textContent = t.fishNames.GiantRiverPrawnSub;
+                document.getElementById('fishName-IndianWhiteShrimp').textContent = t.fishNames.IndianWhiteShrimp;
+                document.getElementById('fishSub-IndianWhiteShrimp').textContent = t.fishNames.IndianWhiteShrimpSub;
+            }
+            
+            // fishTypeLabel element removed - fish selection is now visual cards
+            document.getElementById('pondSizeLabel').textContent = t.pondSizeLabel;
+            document.getElementById('pondSizeHelp').textContent = t.pondSizeHelp;
+            document.getElementById('fishCountLabel').textContent = t.fishCountLabel;
+            document.getElementById('fishCountHelp').textContent = t.fishCountHelp;
+            document.getElementById('calculateBtn').textContent = t.calculateBtn;
+            document.getElementById('resultsTitle').textContent = t.resultsTitle;
+            document.getElementById('step1Title').textContent = t.step1Title;
+            document.getElementById('step1Desc').textContent = t.step1Desc;
+            document.getElementById('step2Title').textContent = t.step2Title;
+            document.getElementById('step2Desc').textContent = t.step2Desc;
+            document.getElementById('step3Title').textContent = t.step3Title;
+            document.getElementById('step3Desc').textContent = t.step3Desc;
+            document.getElementById('fishAgeLabel').innerHTML = `<i class="fas fa-birthday-cake"></i> ${t.fishAgeLabel}<span class="help-text" id="fishAgeHelp">${t.fishAgeHelp}</span>`;
+            document.getElementById('fishCountLabel').innerHTML = `<i class="fas fa-fish"></i> ${t.fishCountLabel}<span class="help-text" id="fishCountHelp">${t.fishCountHelp}</span>`;
+            document.getElementById('pondSizeLabel').innerHTML = `<i class="fas fa-water"></i> ${t.pondSizeLabel}<span class="help-text" id="pondSizeHelp">${t.pondSizeHelp}</span>`;
+            document.getElementById('waterTempLabel').innerHTML = `<i class="fas fa-thermometer-half"></i> ${t.tempLabel}<span class="help-text" id="tempHelp">${t.tempHelp}</span>`;
+            document.getElementById('avgWeightLabel').innerHTML = `<i class="fas fa-weight-hanging"></i> ${t.weightLabel}<span class="help-text" id="weightHelp">${t.weightHelp}</span>`;
+        }
+
+        let selectedFish = '';
+
+        function selectFish(fish) {
+            selectedFish = fish;
+            document.querySelectorAll('.fish-option').forEach(opt => opt.classList.remove('selected'));
+            document.querySelector(`[data-fish="${fish}"]`).classList.add('selected');
+            setTimeout(() => goToStep(2), 300);
+        }
+
+        function goToStep(step) {
+            document.querySelectorAll('[id^="step"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`step${step}`).classList.remove('hidden');
+            document.getElementById('resultsCard').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setAge(age) {
+            document.getElementById('fishAge').value = age;
+            document.querySelectorAll('.age-btn').forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+            validateStep2();
+        }
+
+        function setFishCount(count) {
+            document.getElementById('fishCount').value = count;
+            validateStep2();
+        }
+
+        function setTemp(temp) {
+            document.getElementById('waterTemp').value = temp;
+            document.querySelectorAll('.temp-buttons button').forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+        }
+
+        function validateStep2() {
+            const age = document.getElementById('fishAge').value;
+            const count = document.getElementById('fishCount').value;
+            const size = document.getElementById('pondSize').value;
+            document.getElementById('nextBtn').disabled = !(age && count && size);
+
+            if (size) {
+                const hectares = (size / 10000).toFixed(2);
+                document.getElementById('sizeEstimate').textContent = `${hectares} hectares / ${(size * 0.000247).toFixed(2)} acres`;
+            }
+        }
+
+        function resetForm() {
+            selectedFish = '';
+            document.querySelectorAll('.fish-option, .age-btn, .temp-buttons button').forEach(el => el.classList.remove('selected'));
+            document.getElementById('fishAge').value = '';
+            document.getElementById('fishCount').value = '';
+            document.getElementById('pondSize').value = '';
+            document.getElementById('avgWeight').value = '';
+            document.getElementById('waterTemp').value = '';
+            document.getElementById('nextBtn').disabled = true;
+            goToStep(1);
+        }
+
+        document.getElementById('pondSize').addEventListener('input', validateStep2);
+        document.getElementById('fishCount').addEventListener('input', validateStep2);
+
+        let isRecording = false;
+        let recognition;
+
+        function toggleVoice() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert('Voice not supported in this browser. Please use Chrome, Edge, or Safari.');
+                return;
+            }
+            
+            if (!recognition) {
+                recognition = new SpeechRecognition();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.maxAlternatives = 3;
+                
+                recognition.onstart = () => {
+                    console.log('Voice recognition started');
+                    isRecording = true;
+                    document.getElementById('voiceBtn').classList.add('recording');
+                };
+                
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript.toLowerCase();
+                    const confidence = event.results[0][0].confidence;
+                    console.log('Heard:', transcript, 'Confidence:', confidence);
+                    
+                    // Extract fish count - multiple patterns for farmer language
+                    const countPatterns = [
+                        /(\d+)\s*(fish|machli|matsya)/,
+                        /(\d+)\s*(rohu|catla|mrigal|tilapia|catfish)/,
+                        /(\d+)\s*ke\s*(fish|machli)/,
+                        /(\d+)\s*machli/,
+                        /(\d+)\s*fish/,
+                        /(\d+)\s*adad/,
+                        /(\d+)\s*number/
+                    ];
+                    
+                    for (const pattern of countPatterns) {
+                        const match = transcript.match(pattern);
+                        if (match) {
+                            document.getElementById('fishCount').value = match[1];
+                            break;
+                        }
+                    }
+                    
+                    // Extract pond size - multiple patterns for farmer language
+                    const acrePatterns = [
+                        /(\d+)\s*acre/,
+                        /(\d+)\s*ekar/,
+                        /(\d+)\s*bigha/,
+                        /(\d+)\s*guntha/,
+                        /(\d+)\s*square\s*meter/,
+                        /(\d+)\s*sq\s*m/
+                    ];
+                    
+                    for (const pattern of acrePatterns) {
+                        const match = transcript.match(pattern);
+                        if (match) {
+                            const size = parseFloat(match[1]);
+                            // Convert to acres if needed
+                            if (transcript.includes('bigha')) {
+                                document.getElementById('pondSize').value = (size * 0.625).toFixed(2);
+                            } else if (transcript.includes('guntha')) {
+                                document.getElementById('pondSize').value = (size * 0.025).toFixed(2);
+                            } else if (transcript.includes('square') || transcript.includes('sq')) {
+                                document.getElementById('pondSize').value = (size / 4047).toFixed(2);
+                            } else {
+                                document.getElementById('pondSize').value = size;
+                            }
+                            break;
+                        }
+                    }
+                    
+                    // Extract fish type - multiple patterns
+                    const fishTypePatterns = [
+                        /rohu/,
+                        /catla/,
+                        /mrigal/,
+                        /tilapia/,
+                        /catfish/,
+                        /magur/,
+                        /singhi/,
+                        /pangasius/,
+                        /grass\s*carp/,
+                        /common\s*carp/
+                    ];
+                    
+                    const fishTypeMap = {
+                        'rohu': 'rohu',
+                        'catla': 'catla',
+                        'mrigal': 'mrigal',
+                        'tilapia': 'tilapia',
+                        'catfish': 'catfish',
+                        'magur': 'catfish',
+                        'singhi': 'catfish',
+                        'pangasius': 'catfish',
+                        'grass carp': 'grass-carp',
+                        'common carp': 'common-carp'
+                    };
+                    
+                    for (const pattern of fishTypePatterns) {
+                        const match = transcript.match(pattern);
+                        if (match) {
+                            const type = match[0].toLowerCase();
+                            const mappedType = fishTypeMap[type] || type;
+                            const select = document.getElementById('fishType');
+                            for (let i = 0; i < select.options.length; i++) {
+                                if (select.options[i].value === mappedType) {
+                                    select.selectedIndex = i;
+                                    break;
+                                }
+                            }
+                            break;
+                        }
+                    }
+                    
+                    // Extract fish type
+                    const fishTypes = ['catfish', 'tilapia', 'rohu', 'mrigal', 'carp', 'pangasius', 'trout', 'shrimp', 'prawn'];
+                    for (const fish of fishTypes) {
+                        if (transcript.includes(fish)) {
+                            const fishMap = {
+                                'catfish': 'Catfish',
+                                'tilapia': 'Tilapia',
+                                'rohu': 'Rohu',
+                                'mrigal': 'Mrigal',
+                                'carp': 'Common Carp',
+                                'pangasius': 'Pangasius',
+                                'trout': 'Trout',
+                                'shrimp': 'Whiteleg Shrimp',
+                                'prawn': 'Giant River Prawn'
+                            };
+                            selectedFish = fishMap[fish] || 'Mixed';
+                            selectFish(selectedFish);
+                            break;
+                        }
+                    }
+                    
+                    // Check if we found any values
+                    const countValue = document.getElementById('fishCount').value;
+                    const sizeValue = document.getElementById('pondSize').value;
+                    
+                    if (countValue || sizeValue) {
+                        calculateFeed();
+                    } else {
+                        alert('I heard: "' + transcript + '"\n\nPlease say: "I have 1000 rohu fish" or "My pond is 1 acre"');
+                    }
+                    
+                    stopRecording();
+                };
+                
+                recognition.onerror = (event) => {
+                    console.error('Speech error:', event.error);
+                    let errorMsg = 'Voice error: ';
+                    switch(event.error) {
+                        case 'no-speech':
+                            errorMsg += 'No speech detected. Please try again.';
+                            break;
+                        case 'audio-capture':
+                            errorMsg += 'No microphone found. Please check your microphone.';
+                            break;
+                        case 'not-allowed':
+                            errorMsg += 'Microphone access denied. Please allow microphone access.';
+                            break;
+                        case 'network':
+                            errorMsg += 'Network error. Please check your internet connection.';
+                            break;
+                        default:
+                            errorMsg += event.error;
+                    }
+                    alert(errorMsg);
+                    stopRecording();
+                };
+                
+                recognition.onend = () => {
+                    console.log('Voice recognition ended');
+                    stopRecording();
+                };
+            }
+
+            if (isRecording) {
+                recognition.stop();
+            } else {
+                try {
+                    recognition.lang = document.getElementById('languageSelect').value === 'hi' ? 'hi-IN' : 
+                                       document.getElementById('languageSelect').value === 'kn' ? 'kn-IN' :
+                                       document.getElementById('languageSelect').value === 'te' ? 'te-IN' :
+                                       document.getElementById('languageSelect').value === 'ta' ? 'ta-IN' :
+                                       document.getElementById('languageSelect').value === 'ml' ? 'ml-IN' : 'en-US';
+                    recognition.start();
+                } catch (error) {
+                    console.error('Failed to start recognition:', error);
+                    alert('Failed to start voice recognition. Please try again.');
+                    stopRecording();
+                }
+            }
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            document.getElementById('voiceBtn').classList.remove('recording');
+            document.getElementById('voiceBtnText').textContent = 'Start Speaking';
+        }
+
+        async function calculateFeed() {
+            const fishType = document.getElementById('fishType').value;
+            const fishCount = document.getElementById('fishCount').value;
+            const pondSize = document.getElementById('pondSize').value;
+
+            if (!fishType || !fishCount || !pondSize) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            showLoading('feedingResults');
+            document.getElementById('resultsCard').classList.remove('hidden');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/feeding/recommend`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        fish_type: fishType,
+                        fish_age_months: 6, // Default to 6 months (fingerling/grow-out stage)
+                        pond_size_sqm: parseFloat(pondSize) * 4047, // Convert acres to sq meters
+                        fish_count: parseInt(fishCount),
+                        language: currentLanguage
+                    })
+                });
+
+                const data = await response.json();
+                renderFeedingResults(data);
+            } catch (error) {
+                // Fallback to offline feeding calculation
+                console.log('Using offline feeding calculation');
+                const fishWeight = parseInt(fishCount) * 0.1; // Simple estimate
+                const offlineRec = window.OfflineData.getOfflineFeedingRecommendation(fishType, fishWeight, parseFloat(pondSize) * 4047);
+                renderFeedingResults({
+                    success: true,
+                    ...offlineRec,
+                    offline: true
+                });
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('fishType').value = 'rohu';
+            document.getElementById('fishCount').value = '';
+            document.getElementById('pondSize').value = '';
+            document.getElementById('resultsCard').classList.add('hidden');
+        }
+
+        function renderFeedingResults(data) {
+            const container = document.getElementById('feedingResults');
+            
+            container.innerHTML = `
+                <div class="result-card success">
+                    <h3><span style="color: #10b981;">✅</span> Feed Your Fish</h3>
+                    <div style="font-size: 2rem; font-weight: bold; color: #10b981; margin: 1rem 0;">
+                        ${data.daily_feed_amount_kg || '---'} kg per day
+                    </div>
+                    <p>Feed <strong>${data.feedings_per_day || '---'} times</strong> daily</p>
+                    <p style="margin-top: 0.5rem; color: #64748b;"><strong>Buy:</strong> ${data.feed_type || 'Normal fish food from shop'}</p>
+                </div>
+                
+                <div class="result-card info">
+                    <h3><span style="color: #3b82f6;">🕐</span> When to Feed</h3>
+                    <p>${data.feeding_times ? data.feeding_times.join(', ') : 'Morning (8-9 AM), Afternoon (1-2 PM)'}</p>
+                </div>
+                
+                <div class="result-card info">
+                    <h3><span style="color: #6b7280;">📋</span> What to Do</h3>
+                    <p>${data.special_instructions || 'Feed at same times daily. Watch if fish eat well.'}</p>
+                </div>
+                
+                ${data.dietary_preference ? `<div class="result-card info">
+                    <h3><span style="color: #8b5cf6;">🍽️</span> Food Preference</h3>
+                    <p>${data.dietary_preference}</p>
+                </div>` : ''}
+                
+                ${data.feeding_behavior ? `<div class="result-card info">
+                    <h3><span style="color: #ec4899;">🐟</span> Feeding Behavior</h3>
+                    <p>${data.feeding_behavior}</p>
+                </div>` : ''}
+                
+                ${data.special_notes ? `<div class="result-card info">
+                    <h3><span style="color: #f59e0b;">💡</span> Important</h3>
+                    <p>${data.special_notes}</p>
+                </div>` : ''}
+                
+                ${data.supplements ? `<div class="result-card info">
+                    <h3><span style="color: #14b8a6;">💊</span> Extra Nutrition</h3>
+                    <p>${data.supplements}</p>
+                </div>` : ''}
+                
+                <div class="result-card info" style="margin-top: 1rem;">
+                    <h3><span style="color: #3b82f6;">📞</span> Still unsure?</h3>
+                    <p>Call expert: <strong>1800-XXX-XXXX</strong> (9 AM - 6 PM)</p>
+                </div>
+                
+                ${data.offline ? '<div class="result-card warning"><span style="color: #f59e0b;">📶</span> Offline Mode - Basic calculation only</div>' : ''}
+            `;
+
+            // Save to history
+            saveToHistory('feeding', `Feed ${data.daily_feed_amount_kg} kg/day`, `Feed ${data.feedings_per_day} times daily`);
+        }
+
+        function saveToHistory(type, problem, solution) {
+            const history = JSON.parse(localStorage.getItem('farmingHistory') || '[]');
+            history.unshift({
+                type,
+                problem,
+                solution,
+                date: new Date().toLocaleDateString()
+            });
+            history.splice(10); // Keep only last 10 entries
+            localStorage.setItem('farmingHistory', JSON.stringify(history));
+        }
+
+        function speakResults() {
+            const lang = currentLanguage === 'hi' ? 'hi-IN' : 
+                        currentLanguage === 'kn' ? 'kn-IN' : 
+                        currentLanguage === 'te' ? 'te-IN' : 
+                        currentLanguage === 'ta' ? 'ta-IN' : 
+                        currentLanguage === 'ml' ? 'ml-IN' : 'en-IN';
+            
+            const results = document.getElementById('feedingResults').innerText;
+            speakText(results, lang);
+        }
+
+        function showError(elementId, message) {
+            document.getElementById(elementId).innerHTML = `
+                <div class="result-card danger">
+                    <span style="color: #ef4444;">⚠️</span> ${message}
+                </div>
+            `;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('languageSelect').value = currentLanguage;
+            updatePageContent();
+            
+            // Initialize offline data cache
+            if (window.OfflineData && window.OfflineData.initializeOfflineData) {
+                window.OfflineData.initializeOfflineData();
+            }
+        });
+    </script>
+</body>
+</html>
